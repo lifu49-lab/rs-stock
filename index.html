@@ -100,8 +100,8 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),l
 .log .row{padding:8px 0;border-bottom:1px solid var(--line)}
 .log .row:last-child{border-bottom:0}
 .x{border:0;background:none;color:var(--mute);font-size:20px;padding:0 4px}
-#toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;transform:translateY(160%);transition:transform .2s;z-index:9;max-width:600px;margin:0 auto}
-#toast.on{transform:none}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;transform:translateY(30px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .2s,opacity .2s,visibility .2s;z-index:9;max-width:600px;margin:0 auto}
+#toast.on{transform:none;opacity:1;visibility:visible;pointer-events:auto}
 #toast button{border:0;background:#fff;color:var(--ink);font-weight:700;border-radius:9px;padding:7px 12px;font-size:14px}
 #modal{display:none}
 #modal.on{display:block}
@@ -445,7 +445,7 @@ function vMore(){
   <button class="btn block" data-act="settings-save">Save settings</button></div>
   <h3>Install tip</h3><p class="hint">Always open the app from its <b>home-screen icon</b> – Safari tabs keep separate data. If you delete the icon, the data goes with it, so keep a backup.</p>
   <button class="btn warn block" data-act="wipe" style="margin-top:20px">Erase all data</button>
-  <p class="hint" style="text-align:center">Rare Species Stock · v1</p>`;
+  <p class="hint" style="text-align:center">Rare Species Stock · v1.1</p>`;
 }
 function vStocktake(){
   const ps=S.products.filter(p=>!p.pod&&p.status!=='retired').sort((a,b)=>(a.category||'').localeCompare(b.category||'')||fullName(a).localeCompare(fullName(b)));
