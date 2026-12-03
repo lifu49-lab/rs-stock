@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rare Species Stock</title>
+<meta name="theme-color" content="#F6F1E9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RS Stock">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#F6F1E9;--card:#FFFDF8;--ink:#2B2A26;--mute:#857F72;--line:#E4DBCC;--green:#2F5D50;--green2:#E1EBE5;--rust:#B85F38;--rust2:#F6E3D8;--red:#A83C2C;--gold:#9A7220;--gold2:#F4EAD2;--blue:#3D5A80;--blue2:#E2E8F0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+main{padding:10px 14px calc(96px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+header#top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .back{border:0;background:none;color:var(--green);font-size:17px;padding:4px 6px 4px 0;font-weight:600}
+nav#nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;padding:8px 0 7px;font-size:11px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--green);font-weight:700}
+h2{font-size:22px;margin:6px 0 2px}
+h3{font-size:15px;margin:22px 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.btn{border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:600;background:var(--green);color:#fff;font-family:inherit;cursor:pointer}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.warn{background:var(--card);color:var(--red);border:1px solid var(--line)}
+.btn.small{padding:8px 12px;font-size:14px;border-radius:10px}
+.btn.block{width:100%;display:block;margin:8px 0}
+.btn.big{padding:18px;font-size:18px}
+.link{border:0;background:none;color:var(--green);font-weight:600;font-size:15px;padding:4px;font-family:inherit}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.row{display:flex;align-items:center;gap:12px}
+.rowb{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.grow{flex:1;min-width:0}
+.r{text-align:right}
+.sub{font-size:13px;color:var(--mute)}
+.hint{font-size:14px;color:var(--mute);margin:8px 2px}
+.empty{color:var(--mute);text-align:center;padding:20px 0}
+.tap{cursor:pointer}
+.tap:active{background:#F3EDE2}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 0}
+input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{display:block;width:100%;margin-top:4px;padding:11px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
+textarea{min-height:70px}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;margin:12px 0}
+.chk input{width:22px;height:22px;accent-color:var(--green)}
+.thumb{width:48px;height:48px;border-radius:10px;object-fit:cover;background:var(--green2);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--green);flex:none;font-size:15px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.p-best{background:var(--green2);color:var(--green)}
+.p-remake{background:var(--gold2);color:var(--gold)}
+.p-slow{background:var(--rust2);color:var(--rust)}
+.p-down{background:var(--blue2);color:var(--blue)}
+.p-test{background:var(--gold2);color:var(--gold)}
+.p-ret{background:#ECE8E1;color:var(--mute)}
+.neg{color:var(--red);font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;font-size:14px;white-space:nowrap;color:var(--ink);font-family:inherit}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg{display:flex;background:#EAE3D6;border-radius:12px;padding:3px;margin:10px 0}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:10px;font-size:15px;font-weight:600;color:var(--mute);font-family:inherit}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:20px;letter-spacing:-.01em}
+.stat span{font-size:12px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.tile{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 8px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .08s}
+.tile:active{transform:scale(.96)}
+.tile .thumb{width:100%;height:auto;aspect-ratio:1;border-radius:10px;font-size:22px}
+.tile .tn{font-size:13px;font-weight:600;margin-top:5px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .tv{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tp{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:700;margin-top:3px}
+.tile .tp span{font-size:11px;font-weight:600;color:var(--mute)}
+.tile .tp span.lo{color:var(--rust)}
+.tile .more{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:99px;border:0;background:rgba(255,253,248,.92);font-size:18px;line-height:1;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tile.out{opacity:.45}
+.tile.out::after{content:"Sold out";position:absolute;top:38%;left:50%;transform:translate(-50%,-50%) rotate(-8deg);background:var(--ink);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px}
+.tile.flash{animation:fl .5s}
+@keyframes fl{0%{background:var(--green2)}100%{background:var(--card)}}
+.pick{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:6px 0;color:var(--ink);font-size:15px}
+.pick input{width:22px;height:22px;accent-color:var(--green);flex:none}
+.pick .thumb{width:40px;height:40px}
+.photo{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
+.photo .thumb{width:96px;height:96px;font-size:28px;border-radius:14px}
+.stepper{display:flex;align-items:center;gap:8px;margin-top:4px}
+.stepper button{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;color:var(--ink)}
+.stepper input{text-align:center;font-weight:700;font-size:18px;margin:0;flex:1}
+.cnt{width:76px!important;text-align:center;font-weight:700;margin:0!important}
+.log{font-size:14px}
+.log .row{padding:8px 0;border-bottom:1px solid var(--line)}
+.log .row:last-child{border-bottom:0}
+.x{border:0;background:none;color:var(--mute);font-size:20px;padding:0 4px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;transform:translateY(160%);transition:transform .2s;z-index:9;max-width:600px;margin:0 auto}
+#toast.on{transform:none}
+#toast button{border:0;background:#fff;color:var(--ink);font-weight:700;border-radius:9px;padding:7px 12px;font-size:14px}
+#modal{display:none}
+#modal.on{display:block}
+.mbg{position:fixed;inset:0;background:rgba(30,28,24,.4);z-index:10}
+.mbox{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));z-index:11;max-height:88vh;overflow:auto;max-width:640px;margin:0 auto}
+.mbox h2{margin-top:0}
+.banner{background:var(--gold2);color:#5E4612;border-radius:12px;padding:10px 12px;font-size:14px;margin:6px 0 10px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t td,table.t th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase}
+table.t td.n,table.t th.n{text-align:right}
+details{margin:8px 0}
+summary{color:var(--green);font-weight:600;font-size:14px;cursor:pointer}
+.menu .card{display:flex;align-items:center;gap:12px}
+.menu .ic{width:40px;height:40px;border-radius:10px;background:var(--green2);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<div id="toast"></div>
+<div id="modal"></div>
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isFinite(n)?n:0};
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fmtDate=iso=>{if(!iso)return'';const d=new Date(iso+'T12:00:00');return isNaN(d)?iso:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+const fmtTime=ts=>new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const fmtDay=ts=>new Date(ts).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const cur=()=>S.settings.currency||'£';
+const money=n=>{n=Math.round((+n||0)*100)/100;return(n<0?'−':'')+cur()+Math.abs(n).toFixed(2)};
+const STATUS={active:'Active',testing:'Testing',noremake:"Selling down – don't remake",retired:'Retired'};
+
+const DEFAULT=()=>({version:1,
+  settings:{currency:'£',categories:['Earrings','Necklaces','Prints','Stickers','Cards','T-shirts','Puppets','Magnets','Other'],pay:'card',lastBackup:0},
+  products:[],markets:[],sales:[],adjustments:[],shopifyMap:{},importedKeys:{}});
+let S=DEFAULT();
+let V={tab:'market'};
+let draftPhoto;          // photo being edited
+let pendingImport=null;  // parsed Shopify CSV
+
+/* ---------- storage (on this phone only) ---------- */
+let DB=null, idbOK=true;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('rs-stock',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function db(){return DB||(DB=await openDB())}
+async function load(){
+  try{const d=await db();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}
+  catch(e){idbOK=false;try{return JSON.parse(localStorage.getItem('rs-stock'))}catch(_){return null}}
+}
+let saveT;
+function save(now){clearTimeout(saveT);const f=async()=>{
+  if(idbOK){try{const d=await db();d.transaction('kv','readwrite').objectStore('kv').put(JSON.parse(JSON.stringify(S)),'state');return}catch(e){idbOK=false}}
+  try{localStorage.setItem('rs-stock',JSON.stringify(S))}catch(e){toast('⚠️ Could not save – phone storage full?')}
+};now?f():saveT=setTimeout(f,120)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save(true)});
+
+/* ---------- data helpers ---------- */
+const getP=id=>S.products.find(p=>p.id===id);
+const getM=id=>S.markets.find(m=>m.id===id);
+const openMarket=()=>S.markets.find(m=>m.open);
+const fullName=p=>p?(p.name+(p.variant?' – '+p.variant:'')):'(deleted product)';
+const saleName=s=>{const p=getP(s.productId);return p?fullName(p):(s.pname||'(deleted product)')};
+const initials=n=>String(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const thumb=(p,cls='')=>`<div class="thumb ${cls}">${p&&p.photo?`<img src="${p.photo}" alt="">`:esc(initials(p?p.name:'?'))}</div>`;
+const stockText=p=>p.pod?'Made to order':`<span class="${p.stock<0?'neg':''}">${p.stock} in stock</span>`;
+function statusPill(p){return p.status==='testing'?'<span class="pill p-test">Testing</span>':p.status==='noremake'?'<span class="pill p-down">Selling down</span>':p.status==='retired'?'<span class="pill p-ret">Retired</span>':''}
+function mTotals(m){const ss=S.sales.filter(s=>s.marketId===m.id);let rev=0,card=0,cash=0,unk=0,units=0;
+  for(const s of ss){const t=s.qty*s.unitPrice;rev+=t;units+=s.qty;if(s.pay==='cash')cash+=t;else if(s.pay==='card')card+=t;else unk+=t}
+  const fee=num(m.fee);return{rev,card,cash,unk,units,fee,net:rev-fee,sales:ss}}
+function recordSale(p,qty,price,extra){
+  const s=Object.assign({id:uid(),ts:Date.now(),productId:p.id,pname:fullName(p),pcat:p.category,qty,unitPrice:price},extra);
+  S.sales.push(s);if(!p.pod)p.stock-=qty;return s}
+function removeSale(s){S.sales=S.sales.filter(x=>x.id!==s.id);const p=getP(s.productId);if(p&&!p.pod)p.stock+=s.qty}
+function adjust(p,delta,reason){if(!delta)return;S.adjustments.push({id:uid(),ts:Date.now(),productId:p.id,pname:fullName(p),delta,reason});p.stock+=delta}
+const norm=s=>String(s||'').toLowerCase().replace(/[–—]/g,'-').replace(/\s+/g,' ').trim();
+
+/* ---------- UI plumbing ---------- */
+const ICON={
+ market:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l1 5H3z"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>',
+ products:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>',
+ insights:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M11 20V5M17 20v-6M3 20.5h18"/></svg>',
+ more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>'};
+function go(tab,extra){V=Object.assign({tab},extra||{});render();window.scrollTo(0,0)}
+let toastT,undoFn;
+function toast(msg,undo){undoFn=undo||null;const t=$('#toast');t.innerHTML=`<span>${msg}</span>${undo?'<button data-act="undo">Undo</button>':''}`;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),undo?5000:2400)}
+function modal(html){const m=$('#modal');m.innerHTML=`<div class="mbg" data-act="modal-close"></div><div class="mbox">${html}</div>`;m.classList.add('on')}
+function closeModal(){const m=$('#modal');m.classList.remove('on');m.innerHTML=''}
+function daysSince(ts){return ts?Math.floor((Date.now()-ts)/864e5):Infinity}
+function backupNag(){if(!S.sales.length&&S.products.length<5)return'';const d=daysSince(S.settings.lastBackup);
+  return d>14?`<div class="banner">💾 ${S.settings.lastBackup?`Last backup ${d} days ago.`:'You have not made a backup yet.'} Your data lives only on this phone. <button class="link" data-act="goto-more">Back up now</button></div>`:''}
+
+function render(){
+  const titles={market:'Market',products:'Products',insights:'What sells',more:'More'};
+  let title=titles[V.tab],back=!!V.sub;
+  const om=openMarket();
+  if(V.tab==='market'&&!V.sub&&om)title=om.name;
+  if(V.sub==='new')title='New market';
+  if(V.sub==='summary')title='Market summary';
+  if(V.sub==='check')title='Count your table';
+  if(V.sub==='pick')title='Add products';
+  if(V.sub==='edit')title=V.id?'Edit product':'New product';
+  if(V.sub==='stocktake')title='Stocktake';
+  if(V.sub==='shopify')title='Import from Shopify';
+  if(V.sub==='review')title='Check import';
+  if(V.sub==='history')title='Stock history';
+  $('#top').innerHTML=`${back?'<button class="back" data-act="back">‹ Back</button>':''}<h1>${esc(title)}</h1>${headerRight()}`;
+  $('#nav').innerHTML=['market','products','insights','more'].map(t=>`<button data-act="tab" data-tab="${t}" class="${V.tab===t?'on':''}">${ICON[t]}<span>${titles[t]==='What sells'?'Insights':titles[t]}</span></button>`).join('');
+  const views={market:vMarket,products:vProducts,insights:vInsights,more:vMore};
+  $('#main').innerHTML=views[V.tab]();
+  if(V.tab==='market'&&!V.sub&&om)refreshMarket();
+  if(V.tab==='products'&&!V.sub)refreshProducts();
+}
+function headerRight(){
+  if(V.tab==='products'&&!V.sub)return'<button class="btn small" data-act="p-new">+ Add</button>';
+  if(V.tab==='market'&&!V.sub&&openMarket())return'<button class="btn small sec" data-act="m-end">Close market</button>';
+  return'';
+}
+
+/* ---------- MARKET ---------- */
+function vMarket(){
+  const om=openMarket();
+  if(V.sub==='new')return vMarketNew();
+  if(V.sub==='summary')return vMarketSum(V.id);
+  if(V.sub==='check')return vMarketCheck(om);
+  if(V.sub==='pick')return vMarketPick(om);
+  if(om)return vMarketLive(om);
+  return vMarketHome();
+}
+function vMarketHome(){
+  const past=[...S.markets].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return `${backupNag()}<button class="btn block big" data-act="m-new">Start a market</button>
+  <p class="hint">Choose what you're bringing, then tap a product each time it sells. Market sales use your <b>market price</b>; Shopify sales come in by CSV import.</p>
+  <h3>Past markets</h3>
+  ${past.length?past.map(m=>{const t=mTotals(m);return `<div class="card row tap" data-act="m-sum" data-id="${m.id}"><div class="grow"><div class="nm">${esc(m.name)}</div><div class="sub">${fmtDate(m.date)} · ${t.units} item${t.units===1?'':'s'}</div></div><div class="r"><b>${money(t.rev)}</b><div class="sub">net ${money(t.net)}</div></div></div>`}).join(''):'<p class="empty">No markets yet.</p>'}`;
+}
+function pickList(prods,checked){
+  if(!prods.length)return'<p class="empty">No products to show.</p>';
+  const cats=[...new Set(prods.map(p=>p.category||'Other'))];
+  return cats.map(c=>`<div class="sub" style="margin:12px 2px 2px;font-weight:600">${esc(c)}</div>`+prods.filter(p=>(p.category||'Other')===c).map(p=>`<label class="pick"><input type="checkbox" class="pk" value="${p.id}" ${checked(p)?'checked':''}>${thumb(p)}<span class="grow"><span class="nm" style="display:block">${esc(fullName(p))}</span><span class="sub">${stockText(p)} · ${money(p.priceMarket)}</span></span></label>`).join('')).join('');
+}
+function vMarketNew(){
+  const prods=S.products.filter(p=>p.status!=='retired');
+  if(!S.products.length)return`<div class="card"><p>First add your products (name, photo, prices, stock).</p><button class="btn block" data-act="tab" data-tab="products">Go to Products</button></div>`;
+  return `<div class="card"><label>Market name<input type="text" id="mn" placeholder="e.g. Christmas Craft Fair"></label>
+  <div class="two"><label>Date<input type="date" id="md" value="${today()}"></label>
+  <label>Table / pitch fee (${esc(cur())})<input type="number" id="mf" inputmode="decimal" step="0.01" placeholder="0.00"></label></div></div>
+  <div class="rowb" style="margin-top:16px"><b>What are you bringing?</b><span><button class="link" data-act="pick-all">All</button>·<button class="link" data-act="pick-none">None</button></span></div>
+  <p class="hint" style="margin-top:2px">Ticked by default: products set to "Bring to markets".</p>
+  ${pickList(prods,p=>p.market)}
+  <button class="btn block big" data-act="m-start">Start market</button>`;
+}
+function vMarketPick(m){
+  const prods=S.products.filter(p=>p.status!=='retired'&&!m.productIds.includes(p.id));
+  return `<p class="hint">Tick anything else you have on the table today.</p>${pickList(prods,()=>false)}<button class="btn block" data-act="m-pick-save">Add to market</button>`;
+}
+function vMarketLive(m){
+  return `<div id="mstats"></div>
+  <div class="seg" id="payseg"><button data-act="pay" data-pay="card" class="${S.settings.pay==='card'?'on':''}">💳 Card (SumUp)</button><button data-act="pay" data-pay="cash" class="${S.settings.pay==='cash'?'on':''}">💷 Cash</button></div>
+  <input type="search" id="msearch" placeholder="Search products…" value="${esc(V.q||'')}" autocomplete="off">
+  <p class="hint">Tap = sold 1. Tap <b>⋯</b> for a discount, several items, or a different payment.</p>
+  <div class="grid" id="mgrid"></div>
+  <button class="btn sec block" data-act="m-pick" style="margin-top:14px">+ Add products to this market</button>
+  <h3>Sales today</h3><div class="card log" id="mlog"></div>`;
+}
+function refreshMarket(){
+  const m=openMarket();if(!m||!$('#mgrid'))return;const t=mTotals(m);
+  $('#mstats').innerHTML=`<div class="stats"><div class="stat"><b>${money(t.rev)}</b><span>Sales</span></div><div class="stat"><b>${t.units}</b><span>Items sold</span></div><div class="stat"><b class="${t.net<0?'neg':''}">${money(t.net)}</b><span>After ${money(t.fee)} fee</span></div></div>`;
+  const q=norm(V.q);
+  const prods=m.productIds.map(getP).filter(p=>p&&(!q||norm(fullName(p)+' '+p.category).includes(q)));
+  $('#mgrid').innerHTML=prods.length?prods.map(tile).join(''):'<p class="empty" style="grid-column:1/-1">Nothing here.</p>';
+  const ss=t.sales.slice().sort((a,b)=>b.ts-a.ts);
+  $('#mlog').innerHTML=ss.length?ss.map(s=>`<div class="row"><span class="sub" style="width:42px">${fmtTime(s.ts)}</span><div class="grow"><div class="nm">${esc(saleName(s))}</div><div class="sub">${s.qty} × ${money(s.unitPrice)} · ${s.pay==='cash'?'Cash':s.pay==='card'?'Card':'Found at count'}</div></div><b>${money(s.qty*s.unitPrice)}</b><button class="x" data-act="sale-del" data-id="${s.id}" aria-label="Remove">×</button></div>`).join(''):'<p class="empty">No sales yet. Good luck today!</p>';
+}
+function tile(p){const out=!p.pod&&p.stock<=0;
+  return `<div class="tile ${out?'out':''}" data-act="sell" data-id="${p.id}" id="t-${p.id}">${thumb(p)}<button class="more" data-act="sell-custom" data-id="${p.id}" aria-label="More">⋯</button><div class="tn">${esc(p.name)}</div>${p.variant?`<div class="tv">${esc(p.variant)}</div>`:''}<div class="tp">${money(p.priceMarket)}<span class="${!p.pod&&p.stock<=1?'lo':''}">${p.pod?'order':p.stock+' left'}</span></div></div>`}
+function sell(p,qty,price,pay){
+  const m=openMarket();if(!m)return;
+  if(!p.pod&&p.stock-qty<0&&!confirm(`The app shows ${p.stock} of "${fullName(p)}" in stock. Record the sale anyway?`))return;
+  const s=recordSale(p,qty,price,{channel:'market',marketId:m.id,pay:pay||S.settings.pay});
+  save();refreshMarket();
+  const el=$('#t-'+p.id);if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+  toast(`Sold ${qty>1?qty+' × ':''}${esc(p.name)} · ${money(qty*price)}`,()=>{removeSale(s);save();refreshMarket()});
+}
+function customSellModal(p){
+  modal(`<div class="row">${thumb(p)}<div class="grow"><h2 style="margin:0;font-size:19px">${esc(fullName(p))}</h2><div class="sub">${stockText(p)} · market ${money(p.priceMarket)} · online ${money(p.priceOnline)}</div></div></div>
+  <div class="two"><label>How many<input type="number" id="cq" inputmode="numeric" value="1" min="1"></label><label>Price each (${esc(cur())})<input type="number" id="cp" inputmode="decimal" step="0.01" value="${num(p.priceMarket).toFixed(2)}"></label></div>
+  <div class="seg"><button data-act="cpay" data-pay="card" class="${S.settings.pay==='card'?'on':''}">💳 Card</button><button data-act="cpay" data-pay="cash" class="${S.settings.pay==='cash'?'on':''}">💷 Cash</button></div>
+  <button class="btn block big" data-act="sell-custom-go" data-id="${p.id}">Record sale</button>
+  <button class="btn sec block" data-act="modal-close">Cancel</button>`);
+}
+function vMarketCheck(m){
+  if(!m)return'<p class="empty">No market open.</p>';
+  const prods=m.productIds.map(getP).filter(p=>p&&!p.pod);
+  return `<p class="hint">Optional but recommended: count what's left on your table. If something is missing, it was probably sold but not tapped.</p>
+  ${prods.map(p=>`<div class="card row">${thumb(p)}<div class="grow"><div class="nm">${esc(fullName(p))}</div><div class="sub">App says ${p.stock}</div></div><input type="number" class="cnt" inputmode="numeric" data-id="${p.id}" value="${p.stock}"></div>`).join('')||'<p class="empty">No stock items at this market.</p>'}
+  <label class="chk"><input type="checkbox" id="asSales" checked> Count missing items as sales I forgot to tap (at market price)</label>
+  <button class="btn block big" data-act="m-close-save">Save counts & close market</button>
+  <button class="btn sec block" data-act="m-close-skip">Skip counting & close</button>`;
+}
+function vMarketSum(id){
+  const m=getM(id);if(!m)return'<p class="empty">Market not found.</p>';
+  const t=mTotals(m);const by={};
+  for(const s of t.sales){const k=s.productId;by[k]=by[k]||{name:saleName(s),p:getP(k),qty:0,rev:0};by[k].qty+=s.qty;by[k].rev+=s.qty*s.unitPrice}
+  const rows=Object.values(by).sort((a,b)=>b.qty-a.qty||b.rev-a.rev);
+  const notSold=(m.productIds||[]).filter(pid=>!by[pid]).map(getP).filter(Boolean);
+  return `<h2>${esc(m.name)}</h2><div class="sub">${fmtDate(m.date)}${m.open?' · <b style="color:var(--green)">open now</b>':''}</div>
+  <div class="stats"><div class="stat"><b>${money(t.rev)}</b><span>Sales</span></div><div class="stat"><b>${money(t.fee)}</b><span>Table fee</span></div><div class="stat"><b class="${t.net<0?'neg':''}">${money(t.net)}</b><span>Net</span></div></div>
+  <div class="card"><div class="rowb"><span>💳 Card (SumUp)</span><b>${money(t.card)}</b></div><div class="rowb" style="margin-top:6px"><span>💷 Cash</span><b>${money(t.cash)}</b></div>${t.unk?`<div class="rowb" style="margin-top:6px"><span>Found at count (not tapped)</span><b>${money(t.unk)}</b></div>`:''}</div>
+  <p class="hint">Tip: compare the Card total with your SumUp report for the day. A gap usually means a missed tap.</p>
+  <h3>Sold (${t.units})</h3>
+  ${rows.length?`<div class="card log">${rows.map(r=>`<div class="row">${thumb(r.p)}<div class="grow"><div class="nm">${esc(r.name)}</div><div class="sub">${r.qty} sold</div></div><b>${money(r.rev)}</b></div>`).join('')}</div>`:'<p class="empty">Nothing recorded.</p>'}
+  <h3>Brought but didn't sell (${notSold.length})</h3>
+  ${notSold.length?`<div class="card log">${notSold.map(p=>`<div class="row">${thumb(p)}<div class="grow nm">${esc(fullName(p))}</div><span class="sub">${p.pod?'':p.stock+' left'}</span></div>`).join('')}</div>`:'<p class="empty">Everything you brought sold at least once. 🎉</p>'}
+  <div style="margin-top:18px"><button class="btn sec block" data-act="m-edit" data-id="${m.id}">Edit name, date or fee</button>
+  ${m.open?'':`<button class="btn sec block" data-act="m-reopen" data-id="${m.id}">Reopen this market</button>`}
+  <button class="btn warn block" data-act="m-del" data-id="${m.id}">Delete market</button></div>`;
+}
+
+/* ---------- PRODUCTS ---------- */
+function vProducts(){
+  if(V.sub==='edit')return vProductEdit();
+  const cats=S.settings.categories;const cat=V.cat||'All';const st=V.st||'live';
+  return `${backupNag()}<input type="search" id="psearch" placeholder="Search products…" value="${esc(V.q||'')}" autocomplete="off">
+  <div class="chips">${['All',...cats].map(c=>`<button class="chip ${c===cat?'on':''}" data-act="pcat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  <div class="chips">${[['live','On sale'],['testing','Testing'],['noremake','Selling down'],['retired','Retired'],['all','All']].map(([k,l])=>`<button class="chip ${k===st?'on':''}" data-act="pst" data-st="${k}">${l}</button>`).join('')}</div>
+  <div id="plist"></div>`;
+}
+function refreshProducts(){
+  const cat=V.cat||'All',st=V.st||'live',q=norm(V.q);
+  let ps=S.products.filter(p=>(cat==='All'||p.category===cat)&&(st==='all'||(st==='live'?p.status!=='retired':p.status===st))&&(!q||norm(fullName(p)+' '+p.sku+' '+p.category).includes(q)));
+  ps.sort((a,b)=>(a.category||'').localeCompare(b.category||'')||fullName(a).localeCompare(fullName(b)));
+  const stockUnits=ps.filter(p=>!p.pod).reduce((a,p)=>a+Math.max(0,p.stock),0);
+  $('#plist').innerHTML=(S.products.length?`<p class="hint">${ps.length} product${ps.length===1?'':'s'} · ${stockUnits} items in stock</p>`:'')+
+   (ps.length?ps.map(p=>`<div class="card row tap" data-act="p-edit" data-id="${p.id}">${thumb(p)}<div class="grow"><div class="nm">${esc(fullName(p))}</div><div class="sub">${esc(p.category||'')} · ${stockText(p)}</div><div class="sub">Market ${money(p.priceMarket)} · Online ${money(p.priceOnline)} ${statusPill(p)}</div></div></div>`).join('')
+   :(S.products.length?'<p class="empty">No products match.</p>':`<div class="card"><p><b>Welcome!</b> Add your products one by one with <b>+ Add</b>, or import your Shopify product list from <b>More → Import from Shopify</b>.</p><button class="btn block" data-act="p-new">+ Add first product</button></div>`));
+}
+function vProductEdit(){
+  const blank={name:'',variant:'',category:V.cat&&V.cat!=='All'?V.cat:S.settings.categories[0],sku:'',priceMarket:'',priceOnline:'',cost:'',stock:1,pod:false,market:true,status:'active',notes:''};
+  const p=V.id?getP(V.id):(V.prefill||blank);if(!p)return'<p class="empty">Not found.</p>';
+  const ph=draftPhoto!==undefined?draftPhoto:p.photo;
+  const cats=[...new Set([...S.settings.categories,p.category].filter(Boolean))];
+  return `<div class="card">
+  <div class="photo"><div class="thumb" id="pimg">${ph?`<img src="${ph}" alt="">`:'📷'}</div><div><label class="btn small sec" style="display:inline-block;color:var(--ink);margin:0">${ph?'Change photo':'Add photo'}<input type="file" id="pphoto" accept="image/*" style="display:none"></label>${ph?'<br><button class="link" data-act="p-photo-del" style="margin-top:6px">Remove photo</button>':''}</div></div>
+  <label>Product name *<input type="text" id="pname" value="${esc(p.name)}" placeholder="e.g. Puffin & Wisteria Earrings"></label>
+  <label>Variant (size / colour – optional)<input type="text" id="pvar" value="${esc(p.variant)}" placeholder="e.g. A5, M / Natural"></label>
+  <label>Category<select id="pcat">${cats.map(c=>`<option ${c===p.category?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ New category…</option></select></label>
+  <div class="two"><label>Market price (${esc(cur())})<input type="number" id="ppm" inputmode="decimal" step="0.01" value="${p.priceMarket===''?'':num(p.priceMarket)}"></label>
+  <label>Shopify price (${esc(cur())})<input type="number" id="ppo" inputmode="decimal" step="0.01" value="${p.priceOnline===''?'':num(p.priceOnline)}"></label></div>
+  <label>Cost to make each (optional)<input type="number" id="pcost" inputmode="decimal" step="0.01" value="${p.cost===''||p.cost==null?'':num(p.cost)}"></label>
+  </div>
+  <div class="card">
+  <label class="chk"><input type="checkbox" id="ppod" ${p.pod?'checked':''}> Made to order – no stock to count (e.g. Printful T-shirts)</label>
+  <div id="stockrow" style="${p.pod?'display:none':''}"><label>Stock you have now</label><div class="stepper"><button data-act="st-" type="button">−</button><input type="number" id="pstock" inputmode="numeric" value="${p.stock}"><button data-act="st+" type="button">+</button></div></div>
+  <label class="chk"><input type="checkbox" id="pmkt" ${p.market?'checked':''}> Bring to markets (ticked by default when starting a market)</label>
+  <label>Status<select id="pstatus">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}" ${k===p.status?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label>Shopify SKU (optional – helps CSV matching)<input type="text" id="psku" value="${esc(p.sku)}" autocapitalize="off"></label>
+  <label>Notes<textarea id="pnotes" placeholder="Materials, story, remake ideas…">${esc(p.notes)}</textarea></label>
+  </div>
+  <button class="btn block big" data-act="p-save">Save</button>
+  ${V.id?`<button class="btn sec block" data-act="p-dup">Duplicate (new size / colour)</button><button class="btn sec block" data-act="p-hist">Stock & sales history</button><button class="btn warn block" data-act="p-del">Delete product</button>`:''}`;
+}
+function vHistory(){
+  const p=getP(V.id);if(!p)return'<p class="empty">Not found.</p>';
+  const ev=[...S.sales.filter(s=>s.productId===p.id).map(s=>({ts:s.ts,txt:`${s.channel==='online'?'Shopify':'Market'} sale${s.orderRef?' '+esc(s.orderRef):''}`,d:-s.qty,amt:s.qty*s.unitPrice})),
+            ...S.adjustments.filter(a=>a.productId===p.id).map(a=>({ts:a.ts,txt:esc(a.reason),d:a.delta}))].sort((a,b)=>b.ts-a.ts);
+  return `<div class="row card">${thumb(p)}<div class="grow"><div class="nm">${esc(fullName(p))}</div><div class="sub">${stockText(p)}</div></div></div>
+  ${ev.length?`<div class="card log">${ev.map(e=>`<div class="row"><span class="sub" style="width:56px">${fmtDay(e.ts)}</span><div class="grow">${e.txt}${e.amt!=null?` <span class="sub">${money(e.amt)}</span>`:''}</div><b class="${e.d<0?'':''}">${e.d>0?'+':''}${e.d}</b></div>`).join('')}</div>`:'<p class="empty">No history yet.</p>'}`;
+}
+
+/* ---------- INSIGHTS ---------- */
+function periodStart(){const d=V.per||'90';if(d==='all')return 0;if(d==='year')return new Date(new Date().getFullYear(),0,1).getTime();return Date.now()-(+d)*864e5}
+function vInsights(){
+  const per=V.per||'90',ch=V.ch||'both',from=periodStart();
+  const sales=S.sales.filter(s=>s.ts>=from&&(ch==='both'||s.channel===ch));
+  const mkts=S.markets.filter(m=>new Date((m.date||'1970-01-01')+'T12:00').getTime()>=from);
+  const st={};let mRev=0,oRev=0,units=0;
+  for(const s of sales){const k=s.productId;st[k]=st[k]||{m:0,o:0,rev:0,last:0,name:s.pname,cat:s.pcat};const t=s.qty*s.unitPrice;
+    if(s.channel==='market'){st[k].m+=s.qty;mRev+=t}else{st[k].o+=s.qty;oRev+=t}st[k].rev+=t;units+=s.qty;st[k].last=Math.max(st[k].last,s.ts)}
+  const fees=mkts.reduce((a,m)=>a+num(m.fee),0);
+  // rows: products with sales + live products without
+  const ids=new Set([...Object.keys(st),...S.products.filter(p=>p.status!=='retired').map(p=>p.id)]);
+  const rows=[...ids].map(id=>{const p=getP(id);const x=st[id]||{m:0,o:0,rev:0,last:0};const brought=mkts.filter(m=>(m.productIds||[]).includes(id)).length;
+    return{id,p,name:p?fullName(p):(x.name||'(deleted)'),cat:p?p.category:(x.cat||'Other'),...x,u:x.m+x.o,brought}});
+  const sold=rows.filter(r=>r.u>0).map(r=>r.u).sort((a,b)=>b-a);
+  const topCut=sold.length?Math.max(3,sold[Math.max(0,Math.ceil(sold.length*0.2)-1)]):Infinity;
+  for(const r of rows)r.tag=tagFor(r,topCut);
+  rows.sort((a,b)=>b.u-a.u||b.rev-a.rev||a.name.localeCompare(b.name));
+  const cats={};for(const r of rows){const c=r.cat||'Other';cats[c]=cats[c]||{u:0,rev:0,stock:0};cats[c].u+=r.u;cats[c].rev+=r.rev;if(r.p&&!r.p.pod)cats[c].stock+=Math.max(0,r.p.stock)}
+  const f=V.tf||'all';
+  const shown=rows.filter(r=>f==='all'||r.tag.k===f);
+  return `<div class="chips">${[['30','30 days'],['90','90 days'],['year','This year'],['all','All time']].map(([k,l])=>`<button class="chip ${k===per?'on':''}" data-act="per" data-v="${k}">${l}</button>`).join('')}</div>
+  <div class="seg"><button data-act="ch" data-v="both" class="${ch==='both'?'on':''}">Both</button><button data-act="ch" data-v="market" class="${ch==='market'?'on':''}">Markets</button><button data-act="ch" data-v="online" class="${ch==='online'?'on':''}">Shopify</button></div>
+  <div class="stats"><div class="stat"><b>${money(mRev+oRev)}</b><span>Sales</span></div><div class="stat"><b>${money(mRev)}</b><span>Markets</span></div><div class="stat"><b>${money(oRev)}</b><span>Shopify</span></div></div>
+  <div class="stats"><div class="stat"><b>${units}</b><span>Items sold</span></div><div class="stat"><b>${mkts.length}</b><span>Markets</span></div><div class="stat"><b>${money(fees)}</b><span>Table fees</span></div></div>
+  <h3>Products</h3>
+  <div class="chips">${[['all','All'],['best','Best sellers'],['remake','Remake?'],['slow',"Don't remake"],['down','Selling down']].map(([k,l])=>`<button class="chip ${k===f?'on':''}" data-act="tf" data-v="${k}">${l}</button>`).join('')}</div>
+  ${shown.length?shown.map(r=>`<div class="card row ${r.p?'tap':''}" ${r.p?`data-act="p-edit" data-id="${r.id}"`:''}>${thumb(r.p||{name:r.name})}<div class="grow"><div class="nm">${esc(r.name)}</div>
+   <div class="sub">Market ${r.m} · Shopify ${r.o}${r.brought?` · brought to ${r.brought} market${r.brought>1?'s':''}`:''}</div>
+   <div class="sub">${r.p?(r.p.pod?'Made to order':`<span class="${r.p.stock<0?'neg':''}">${r.p.stock} left</span>`):''}${r.last?` · last sold ${fmtDay(r.last)}`:''} ${r.tag.html}</div></div><div class="r"><b>${r.u}</b><div class="sub">${money(r.rev)}</div></div></div>`).join(''):'<p class="empty">Nothing in this group.</p>'}
+  <details><summary>How the labels work</summary><p class="hint"><b>Best seller</b>: in your top 20% by items sold (at least 3) in this period.<br><b>Remake?</b>: sold 2+ and only 0–1 left.<br><b>Don't remake</b>: no sales in this period after being in your range 45+ days, or after going to 2+ markets.<br><b>Selling down</b>: you set the status to "Selling down – don't remake".<br>Unique earrings (1–2 each) will rarely be "best sellers" alone – check the <b>Categories</b> table for those.</p></details>
+  <h3>Categories</h3>
+  <div class="card"><table class="t"><tr><th>Category</th><th class="n">Sold</th><th class="n">Sales</th><th class="n">In stock</th></tr>${Object.entries(cats).sort((a,b)=>b[1].u-a[1].u).map(([c,x])=>`<tr><td>${esc(c)}</td><td class="n">${x.u}</td><td class="n">${money(x.rev)}</td><td class="n">${x.stock}</td></tr>`).join('')}</table></div>
+  <h3>Markets</h3>
+  ${mkts.length?`<div class="card"><table class="t"><tr><th>Market</th><th class="n">Sales</th><th class="n">Fee</th><th class="n">Net</th></tr>${mkts.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(m=>{const t=mTotals(m);return`<tr class="tap" data-act="m-sum" data-id="${m.id}"><td>${esc(m.name)}<div class="sub">${fmtDate(m.date)}</div></td><td class="n">${money(t.rev)}</td><td class="n">${money(t.fee)}</td><td class="n ${t.net<0?'neg':''}">${money(t.net)}</td></tr>`}).join('')}</table></div>`:'<p class="empty">No markets in this period.</p>'}`;
+}
+function tagFor(r,topCut){
+  const p=r.p;
+  if(p&&p.status==='noremake')return{k:'down',html:'<span class="pill p-down">Selling down</span>'};
+  if(r.u>=topCut)return{k:'best',html:'<span class="pill p-best">Best seller</span>'};
+  if(p&&!p.pod&&p.stock<=1&&r.u>=2)return{k:'remake',html:'<span class="pill p-remake">Remake?</span>'};
+  if(p&&r.u===0&&(daysSince(p.created)>=45||r.brought>=2))return{k:'slow',html:`<span class="pill p-slow">Don't remake</span>`};
+  return{k:'',html:''};
+}
+
+/* ---------- MORE ---------- */
+function vMore(){
+  if(V.sub==='stocktake')return vStocktake();
+  if(V.sub==='shopify')return vShopify();
+  if(V.sub==='review')return vReview();
+  if(V.sub==='history')return vHistory();
+  const d=daysSince(S.settings.lastBackup);
+  return `<div class="menu">
+  <div class="card tap" data-act="goto" data-sub="stocktake"><div class="ic">🧮</div><div class="grow"><div class="nm">Stocktake</div><div class="sub">Count everything you have and fix the numbers</div></div></div>
+  <div class="card tap" data-act="goto" data-sub="shopify"><div class="ic">🛍️</div><div class="grow"><div class="nm">Import from Shopify</div><div class="sub">Orders CSV (online sales) or products CSV</div></div></div>
+  </div>
+  <h3>Backup</h3>
+  <div class="card"><p style="margin:0 0 6px">Everything is saved <b>only on this phone</b>, no internet needed. Save a backup file to iCloud Drive / Files now and then, especially after a market.</p>
+  <div class="sub">${S.settings.lastBackup?`Last backup: ${fmtDay(S.settings.lastBackup)} (${d} day${d===1?'':'s'} ago)`:'No backup yet.'}</div>
+  <button class="btn block" data-act="backup">💾 Save backup file</button>
+  <label class="btn sec block" style="text-align:center;color:var(--ink);margin:8px 0">Restore from backup file<input type="file" id="restoreFile" accept=".json,application/json" style="display:none"></label>
+  <button class="btn sec block" data-act="export-sales">Export all sales (CSV for Excel / Sheets)</button></div>
+  <h3>Settings</h3>
+  <div class="card"><label>Currency symbol<input type="text" id="scur" value="${esc(cur())}" style="width:90px"></label>
+  <label>Categories (one per line)<textarea id="scats" style="min-height:150px">${esc(S.settings.categories.join('\n'))}</textarea></label>
+  <button class="btn block" data-act="settings-save">Save settings</button></div>
+  <h3>Install tip</h3><p class="hint">Always open the app from its <b>home-screen icon</b> – Safari tabs keep separate data. If you delete the icon, the data goes with it, so keep a backup.</p>
+  <button class="btn warn block" data-act="wipe" style="margin-top:20px">Erase all data</button>
+  <p class="hint" style="text-align:center">Rare Species Stock · v1</p>`;
+}
+function vStocktake(){
+  const ps=S.products.filter(p=>!p.pod&&p.status!=='retired').sort((a,b)=>(a.category||'').localeCompare(b.category||'')||fullName(a).localeCompare(fullName(b)));
+  if(!ps.length)return'<p class="empty">No stock items yet.</p>';
+  const cats=[...new Set(ps.map(p=>p.category||'Other'))];
+  return `<p class="hint">Type what you actually have. Only changed numbers are saved, and each change is logged in the product's history.</p>
+  ${cats.map(c=>`<h3>${esc(c)}</h3>`+ps.filter(p=>(p.category||'Other')===c).map(p=>`<div class="card row">${thumb(p)}<div class="grow"><div class="nm">${esc(fullName(p))}</div><div class="sub">App says ${p.stock}</div></div><input type="number" class="cnt st" inputmode="numeric" data-id="${p.id}" value="${p.stock}"></div>`).join('')).join('')}
+  <button class="btn block big" data-act="stocktake-save">Save stocktake</button>`;
+}
+function vShopify(){
+  return `<div class="card"><b>1 · Online sales (orders)</b>
+  <p class="hint">On Shopify: <b>Orders → Export</b> → choose dates (or "All orders") → <b>Plain CSV file</b>. Save it to Files, then pick it here. You can import overlapping dates – orders already imported are skipped.</p>
+  <label class="btn block" style="text-align:center;color:#fff;margin:6px 0">Choose orders CSV<input type="file" id="ordersCsv" accept=".csv,text/csv" style="display:none"></label></div>
+  <div class="card"><b>2 · Product list (optional, to save typing)</b>
+  <p class="hint">On Shopify: <b>Products → Export</b> → <b>Plain CSV file</b>. Creates products with name, variant, SKU, price and stock. Photos aren't copied – add them in the app. Existing products (same SKU or name) are skipped.</p>
+  <label class="btn sec block" style="text-align:center;color:var(--ink);margin:6px 0">Choose products CSV<input type="file" id="productsCsv" accept=".csv,text/csv" style="display:none"></label></div>
+  <p class="hint">Import orders after each market or once a week, so stock stays right before you pack for the next one.</p>`;
+}
+
+/* ---------- CSV ---------- */
+function parseCSV(t){t=t.replace(/^﻿/,'');const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(c!=='\r')f+=c}
+  if(f!==''||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x!==''))}
+function parseShopDate(s){const m=String(s||'').match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*(?:([+-])(\d{2}):?(\d{2}))?/);
+  if(!m)return Date.parse(s)||Date.now();const utc=Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));
+  const off=m[7]?(m[7]==='-'?-1:1)*((+m[8])*60+(+m[9]))*6e4:0;return utc-off}
+const mapKey=l=>(l.sku||'')+'|'+norm(l.name);
+function matchLine(l){
+  const mk=mapKey(l);if(S.shopifyMap[mk]&&(S.shopifyMap[mk]==='ignore'||getP(S.shopifyMap[mk])))return S.shopifyMap[mk];
+  if(l.sku){const p=S.products.find(p=>p.sku&&p.sku.toLowerCase()===l.sku.toLowerCase());if(p)return p.id}
+  const n=norm(l.name);
+  let p=S.products.find(p=>norm(p.name+(p.variant?' - '+p.variant:''))===n);if(p)return p.id;
+  const same=S.products.filter(p=>norm(p.name)===n);if(same.length===1)return same[0].id;
+  return null}
+function importOrders(text){
+  const rows=parseCSV(text);const h=rows[0].map(x=>x.trim());const ix=n=>h.indexOf(n);
+  const I={name:ix('Name'),created:ix('Created at'),paid:ix('Paid at'),fin:ix('Financial Status'),qty:ix('Lineitem quantity'),ln:ix('Lineitem name'),lp:ix('Lineitem price'),sku:ix('Lineitem sku')};
+  if(I.ln<0||I.name<0){if(ix('Handle')>=0)throw new Error('This looks like a PRODUCTS file. Use the second button for it.');throw new Error('This doesn\'t look like a Shopify orders export (no "Lineitem name" column).')}
+  let cur={},counts={};const lines=[];
+  for(const r of rows.slice(1)){const order=r[I.name];if(!order)continue;
+    if(order!==cur.order)cur={order,created:r[I.created]||r[I.paid],fin:r[I.fin]};else{if(r[I.created])cur.created=r[I.created];if(r[I.fin])cur.fin=r[I.fin]}
+    const ln=r[I.ln];if(!ln)continue;counts[order]=(counts[order]||0)+1;
+    lines.push({key:order+'#'+counts[order]+'|'+ln,order,ts:parseShopDate(cur.created),fin:String(cur.fin||'').toLowerCase(),name:ln,sku:(I.sku>=0?r[I.sku]:'')||'',qty:Math.max(1,parseInt(r[I.qty])||1),price:num(r[I.lp])})}
+  // financial status lives on the first row of each order; apply it to all lines of the order
+  const finBy={};for(const l of lines)if(l.fin)finBy[l.order]=l.fin;for(const l of lines)l.fin=finBy[l.order]||'';
+  pendingImport={lines};go('more',{sub:'review'});
+}
+function reviewData(){
+  const L=pendingImport.lines;const skipFin=l=>/refunded|voided/.test(l.fin)&&!/partially/.test(l.fin);
+  const already=L.filter(l=>S.importedKeys[l.key]),cancelled=L.filter(l=>!S.importedKeys[l.key]&&skipFin(l));
+  const fresh=L.filter(l=>!S.importedKeys[l.key]&&!skipFin(l));
+  const matched=[],groups={};
+  for(const l of fresh){const m=matchLine(l);if(m)matched.push([l,m]);else{const k=mapKey(l);(groups[k]=groups[k]||{k,name:l.name,sku:l.sku,price:l.price,lines:[]}).lines.push(l)}}
+  return{already,cancelled,fresh,matched,groups:Object.values(groups)};
+}
+function vReview(){
+  if(!pendingImport)return'<p class="empty">Nothing to import.</p>';
+  const R=reviewData();pendingImport.groups=R.groups;
+  const opts=S.products.slice().sort((a,b)=>fullName(a).localeCompare(fullName(b))).map(p=>`<option value="${p.id}">${esc(fullName(p))}</option>`).join('');
+  const q=a=>a.reduce((s,l)=>s+l.qty,0);
+  return `<div class="card"><b>${R.fresh.length} new order line${R.fresh.length===1?'':'s'}</b> (${q(R.fresh)} items)<div class="sub">${R.already.length} already imported · ${R.cancelled.length} refunded/voided skipped</div></div>
+  ${R.groups.length?`<h3>Needs matching (${R.groups.length})</h3><p class="hint">Tell the app which product each Shopify item is. It remembers your choice for next time.</p>
+  ${R.groups.map((g,i)=>`<div class="card"><div class="nm" style="white-space:normal">${esc(g.name)}</div><div class="sub">${g.sku?'SKU '+esc(g.sku)+' · ':''}${q(g.lines)} sold · ${money(g.price)}</div>
+   <select class="mapsel" data-i="${i}"><option value="">— choose —</option><option value="new-pod">➕ New product (made to order, e.g. Printful)</option><option value="new-stock">➕ New product (stock item)</option><option value="ignore">Ignore – don't track this item</option>${opts}</select></div>`).join('')}`:''}
+  ${R.matched.length?`<h3>Matched automatically (${R.matched.length})</h3><div class="card log">${R.matched.slice(0,60).map(([l,m])=>`<div class="row"><div class="grow"><div class="nm">${esc(l.name)}</div><div class="sub">${esc(l.order)} · ${fmtDay(l.ts)} · ${l.qty} × ${money(l.price)}</div></div><span class="sub">${m==='ignore'?'ignored':'→ '+esc(fullName(getP(m)))}</span></div>`).join('')}${R.matched.length>60?`<p class="sub">…and ${R.matched.length-60} more</p>`:''}</div>`:''}
+  ${R.fresh.length?'<button class="btn block big" data-act="shop-import">Import sales</button>':'<p class="empty">Nothing new to import.</p>'}
+  <p class="hint">Items left on "— choose —" are not imported now; they'll show up again next time.</p>`;
+}
+function doImport(){
+  const R=reviewData();const choice={};
+  $$('.mapsel').forEach(sel=>{const g=pendingImport.groups[+sel.dataset.i];if(!g||!sel.value)return;let v=sel.value;
+    if(v.startsWith('new-')){const parts=g.name.split(' - ');const p=newProduct({name:parts[0],variant:parts.slice(1).join(' - '),sku:g.sku,priceOnline:g.price,priceMarket:g.price,pod:v==='new-pod',stock:0,market:false,category:'Other'});v=p.id}
+    S.shopifyMap[g.k]=v;choice[g.k]=v});
+  let n=0,items=0;
+  const done=new Set(R.matched.map(([l])=>l.key));
+  const todo=[...R.matched,...R.fresh.filter(l=>!done.has(l.key)&&choice[mapKey(l)]).map(l=>[l,choice[mapKey(l)]])];
+  for(const [l,pid] of todo){if(S.importedKeys[l.key])continue;
+    if(pid!=='ignore'){const p=getP(pid);if(!p)continue;recordSale(p,l.qty,l.price,{ts:l.ts,channel:'online',pay:'shopify',orderRef:l.order});n++;items+=l.qty}
+    S.importedKeys[l.key]=1}
+  save(true);pendingImport=null;go('insights',{ch:'online'});toast(`Imported ${items} Shopify item${items===1?'':'s'} ✓`);
+}
+function newProduct(o){const p=Object.assign({id:uid(),created:Date.now(),name:'',variant:'',category:'Other',sku:'',priceMarket:0,priceOnline:0,cost:'',stock:0,pod:false,market:true,status:'active',notes:'',photo:null},o);S.products.push(p);return p}
+function importProducts(text){
+  const rows=parseCSV(text);const h=rows[0].map(x=>x.trim());const ix=n=>h.indexOf(n);
+  const I={handle:ix('Handle'),title:ix('Title'),type:ix('Type'),pc:ix('Product Category'),o1:ix('Option1 Value'),o2:ix('Option2 Value'),o3:ix('Option3 Value'),sku:ix('Variant SKU'),price:ix('Variant Price'),inv:ix('Variant Inventory Qty'),status:ix('Status')};
+  if(I.handle<0||I.price<0){if(ix('Lineitem name')>=0)throw new Error('This looks like an ORDERS file. Use the first button for it.');throw new Error('This doesn\'t look like a Shopify products export.')}
+  const info={};const found=[];
+  for(const r of rows.slice(1)){const hd=r[I.handle];if(!hd)continue;info[hd]=info[hd]||{};
+    if(r[I.title])info[hd].title=r[I.title];if(I.type>=0&&r[I.type])info[hd].type=r[I.type];if(I.pc>=0&&r[I.pc]&&!info[hd].pc)info[hd].pc=r[I.pc].split('>').pop().trim();if(I.status>=0&&r[I.status])info[hd].status=r[I.status];
+    if(r[I.price]==='')continue;
+    const opts=[I.o1,I.o2,I.o3].map(i=>i>=0?r[i]:'').filter(v=>v&&v!=='Default Title').join(' / ');
+    found.push({hd,variant:opts,sku:I.sku>=0?r[I.sku]:'',price:num(r[I.price]),inv:I.inv>=0?parseInt(r[I.inv]):NaN})}
+  let added=0,skipped=0;
+  for(const f of found){const t=info[f.hd]||{};const name=t.title||f.hd;
+    const exists=S.products.some(p=>(f.sku&&p.sku&&p.sku.toLowerCase()===f.sku.toLowerCase())||(norm(p.name)===norm(name)&&norm(p.variant)===norm(f.variant)));
+    if(exists){skipped++;continue}
+    let cat=t.type||t.pc||'Other';const hit=S.settings.categories.find(c=>norm(c)===norm(cat));if(hit)cat=hit;else if(cat!=='Other')S.settings.categories.push(cat);
+    newProduct({name,variant:f.variant,sku:f.sku,priceOnline:f.price,priceMarket:f.price,stock:isNaN(f.inv)?0:Math.max(0,f.inv),category:cat,status:/archived/i.test(t.status||'')?'retired':/draft/i.test(t.status||'')?'testing':'active'});added++}
+  save(true);go('products');toast(`Added ${added} product${added===1?'':'s'}${skipped?`, skipped ${skipped} already here`:''}. Now set market prices & photos.`);
+}
+
+/* ---------- backup ---------- */
+async function shareOrDownload(name,content,type){
+  const blob=new Blob([content],{type});const file=new File([blob],name,{type});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return true}}catch(e){if(e.name==='AbortError')return false}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return true}
+const csvCell=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+
+/* ---------- actions ---------- */
+const A={
+ tab:el=>{draftPhoto=undefined;go(el.dataset.tab)},
+ back:()=>{draftPhoto=undefined;
+   if(V.sub==='history')return go('products',{sub:'edit',id:V.id});
+   if(V.sub==='review')return go('more',{sub:'shopify'});
+   if(V.tab==='market'&&V.sub==='summary'&&V.from==='insights')return go('insights');
+   go(V.tab)},
+ undo:()=>{if(undoFn){undoFn();undoFn=null;$('#toast').classList.remove('on')}},
+ 'modal-close':closeModal,
+ 'goto-more':()=>go('more'),
+ goto:el=>go('more',{sub:el.dataset.sub}),
+ // market
+ 'm-new':()=>go('market',{sub:'new'}),
+ 'pick-all':()=>$$('.pk').forEach(c=>c.checked=true),
+ 'pick-none':()=>$$('.pk').forEach(c=>c.checked=false),
+ 'm-start':()=>{const date=$('#md').value||today();const name=$('#mn').value.trim()||('Market '+fmtDate(date));
+   const ids=$$('.pk').filter(c=>c.checked).map(c=>c.value);if(!ids.length&&!confirm('No products ticked. Start anyway?'))return;
+   S.markets.push({id:uid(),name,date,fee:num($('#mf').value),open:true,productIds:ids,created:Date.now()});V.q='';save(true);go('market');toast('Market started – good luck! 🍀')},
+ 'm-pick':()=>go('market',{sub:'pick'}),
+ 'm-pick-save':()=>{const m=openMarket();$$('.pk').filter(c=>c.checked).forEach(c=>{if(!m.productIds.includes(c.value))m.productIds.push(c.value)});save();go('market')},
+ pay:el=>{S.settings.pay=el.dataset.pay;save();$$('#payseg button').forEach(b=>b.classList.toggle('on',b.dataset.pay===S.settings.pay))},
+ sell:el=>{const p=getP(el.dataset.id);if(p)sell(p,1,num(p.priceMarket))},
+ 'sell-custom':el=>{const p=getP(el.dataset.id);if(p)customSellModal(p)},
+ cpay:el=>{$$('.mbox .seg button').forEach(b=>b.classList.toggle('on',b===el))},
+ 'sell-custom-go':el=>{const p=getP(el.dataset.id);const q=Math.max(1,parseInt($('#cq').value)||1);const pr=num($('#cp').value);const pay=($('.mbox .seg button.on')||{}).dataset?.pay||S.settings.pay;closeModal();sell(p,q,pr,pay)},
+ 'sale-del':el=>{const s=S.sales.find(x=>x.id===el.dataset.id);if(s&&confirm(`Remove this sale of "${saleName(s)}"? Stock goes back up.`)){removeSale(s);save();refreshMarket()}},
+ 'm-end':()=>go('market',{sub:'check'}),
+ 'm-close-save':()=>{const m=openMarket();const asSales=$('#asSales').checked;let missing=0;
+   $$('.cnt').forEach(inp=>{const p=getP(inp.dataset.id);if(!p)return;const c=parseInt(inp.value);if(isNaN(c))return;const diff=c-p.stock;
+     if(diff<0&&asSales){recordSale(p,-diff,num(p.priceMarket),{channel:'market',marketId:m.id,pay:'unknown',unrecorded:true});missing+=-diff}
+     else if(diff!==0)adjust(p,diff,'Count after '+m.name)});
+   m.open=false;m.closedAt=Date.now();save(true);go('market',{sub:'summary',id:m.id});if(missing)toast(`${missing} untapped sale${missing>1?'s':''} added from your count`)},
+ 'm-close-skip':()=>{const m=openMarket();m.open=false;m.closedAt=Date.now();save(true);go('market',{sub:'summary',id:m.id})},
+ 'm-sum':el=>go('market',{sub:'summary',id:el.dataset.id,from:V.tab}),
+ 'm-reopen':el=>{if(openMarket()){toast('Close the market that is open first.');return}getM(el.dataset.id).open=true;save();go('market')},
+ 'm-del':el=>{const m=getM(el.dataset.id);const n=S.sales.filter(s=>s.marketId===m.id).length;
+   if(!confirm(`Delete "${m.name}"${n?` and its ${n} sale record${n>1?'s':''}? Stock for those items goes back up.`:'?'}`))return;
+   S.sales.filter(s=>s.marketId===m.id).forEach(removeSale);S.markets=S.markets.filter(x=>x.id!==m.id);save(true);go('market')},
+ 'm-edit':el=>{const m=getM(el.dataset.id);modal(`<h2>Edit market</h2><label>Name<input type="text" id="en" value="${esc(m.name)}"></label><div class="two"><label>Date<input type="date" id="ed" value="${esc(m.date)}"></label><label>Table fee (${esc(cur())})<input type="number" id="ef" inputmode="decimal" step="0.01" value="${num(m.fee)}"></label></div><label>Notes (weather, footfall…)<textarea id="enotes">${esc(m.notes)}</textarea></label><button class="btn block big" data-act="m-edit-save" data-id="${m.id}">Save</button><button class="btn sec block" data-act="modal-close">Cancel</button>`)},
+ 'm-edit-save':el=>{const m=getM(el.dataset.id);m.name=$('#en').value.trim()||m.name;m.date=$('#ed').value||m.date;m.fee=num($('#ef').value);m.notes=$('#enotes').value;closeModal();save();render()},
+ // products
+ pcat:el=>{V.cat=el.dataset.cat;render()},
+ pst:el=>{V.st=el.dataset.st;render()},
+ 'p-new':()=>{draftPhoto=undefined;go('products',{sub:'edit',id:null,cat:V.cat})},
+ 'p-edit':el=>{draftPhoto=undefined;go('products',{sub:'edit',id:el.dataset.id,cat:V.cat,st:V.st})},
+ 'p-photo-del':()=>{draftPhoto=null;$('#pimg').innerHTML='📷'},
+ 'st-':()=>{const i=$('#pstock');i.value=(parseInt(i.value)||0)-1},
+ 'st+':()=>{const i=$('#pstock');i.value=(parseInt(i.value)||0)+1},
+ 'p-save':()=>{const name=$('#pname').value.trim();if(!name){alert('Please give the product a name.');return}
+   let p=V.id?getP(V.id):null;const isNew=!p;if(isNew)p=newProduct({photo:V.prefill?V.prefill.photo:null});
+   const old=isNew?0:p.stock;const cat=$('#pcat').value==='__new'?'Other':$('#pcat').value;
+   Object.assign(p,{name,variant:$('#pvar').value.trim(),category:cat,priceMarket:num($('#ppm').value),priceOnline:num($('#ppo').value),cost:$('#pcost').value===''?'':num($('#pcost').value),pod:$('#ppod').checked,market:$('#pmkt').checked,status:$('#pstatus').value,sku:$('#psku').value.trim(),notes:$('#pnotes').value});
+   const ns=parseInt($('#pstock').value)||0;
+   if(!p.pod){if(isNew){p.stock=0;adjust(p,ns,'Added product')}else if(ns!==old)adjust(p,ns-old,'Edited by hand')}
+   if(draftPhoto!==undefined)p.photo=draftPhoto;draftPhoto=undefined;
+   save(true);go('products',{cat:V.cat,st:V.st});toast(isNew?'Product added':'Saved')},
+ 'p-dup':()=>{const p=getP(V.id);const c=Object.assign({},p,{id:null,variant:'',stock:0,sku:''});draftPhoto=p.photo||null;go('products',{sub:'edit',id:null,prefill:c,cat:V.cat})},
+ 'p-hist':()=>go('more',{sub:'history',id:V.id}),
+ 'p-del':()=>{const p=getP(V.id);if(!confirm(`Delete "${fullName(p)}"? Past sales stay in your reports.`))return;
+   if(openMarket())openMarket().productIds=openMarket().productIds.filter(x=>x!==p.id);
+   S.products=S.products.filter(x=>x.id!==p.id);save(true);go('products');toast('Deleted. Tip: "Retired" status hides a product without deleting it.')},
+ // insights
+ per:el=>{V.per=el.dataset.v;render()},
+ ch:el=>{V.ch=el.dataset.v;render()},
+ tf:el=>{V.tf=el.dataset.v;render()},
+ // more
+ 'stocktake-save':()=>{let n=0;$$('.st').forEach(inp=>{const p=getP(inp.dataset.id);const c=parseInt(inp.value);if(p&&!isNaN(c)&&c!==p.stock){adjust(p,c-p.stock,'Stocktake');n++}});save(true);go('more');toast(n?`Updated ${n} product${n>1?'s':''}`:'No changes – all counts matched ✓')},
+ 'shop-import':doImport,
+ backup:async()=>{const ok=await shareOrDownload(`rare-species-stock-backup-${today()}.json`,JSON.stringify(S),'application/json');if(ok){S.settings.lastBackup=Date.now();save(true);render();toast('Backup created – save it to Files / iCloud Drive')}},
+ 'export-sales':()=>{const rows=[['Date','Time','Channel','Market','Order','Product','Variant','Category','Qty','Unit price','Total','Payment']];
+   const sorted=S.sales.slice().sort((a,b)=>a.ts-b.ts);
+   for(const s of sorted){const p=getP(s.productId);const m=s.marketId?getM(s.marketId):null;const d=new Date(s.ts);
+     rows.push([new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),fmtTime(s.ts),s.channel==='online'?'Shopify':'Market',m?m.name:'',s.orderRef||'',p?p.name:(s.pname||''),p?p.variant:'',p?p.category:(s.pcat||''),s.qty,s.unitPrice.toFixed(2),(s.qty*s.unitPrice).toFixed(2),s.pay==='unknown'?'found at count':s.pay])}
+   shareOrDownload(`rare-species-sales-${today()}.csv`,rows.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv')},
+ 'settings-save':()=>{S.settings.currency=$('#scur').value.trim()||'£';const cats=$('#scats').value.split('\n').map(x=>x.trim()).filter(Boolean);S.settings.categories=[...new Set(cats.length?cats:['Other'])];save(true);render();toast('Settings saved')},
+ wipe:()=>{if(!confirm('Erase ALL products, markets and sales from this phone?'))return;if(prompt('Type ERASE to confirm')!=='ERASE')return;S=DEFAULT();save(true);go('market');toast('All data erased')},
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f){e.preventDefault();e.stopPropagation();f(el,e)}});
+document.addEventListener('input',e=>{
+  if(e.target.id==='msearch'){V.q=e.target.value;refreshMarket()}
+  if(e.target.id==='psearch'){V.q=e.target.value;refreshProducts()}
+});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='pphoto'&&t.files[0]){try{draftPhoto=await resizeImage(t.files[0]);$('#pimg').innerHTML=`<img src="${draftPhoto}" alt="">`}catch(err){alert('Could not read that photo.')}}
+  if(t.id==='ppod')$('#stockrow').style.display=t.checked?'none':'';
+  if(t.id==='pcat'&&t.value==='__new'){const n=(prompt('New category name')||'').trim();if(n){if(!S.settings.categories.includes(n))S.settings.categories.push(n);save();const o=document.createElement('option');o.textContent=n;t.insertBefore(o,t.lastElementChild);t.value=n}else t.selectedIndex=0}
+  if((t.id==='ordersCsv'||t.id==='productsCsv')&&t.files[0]){try{const txt=await t.files[0].text();t.id==='ordersCsv'?importOrders(txt):importProducts(txt)}catch(err){alert(err.message||'Could not read that file.')}t.value=''}
+  if(t.id==='restoreFile'&&t.files[0]){try{const d=JSON.parse(await t.files[0].text());if(!d||!Array.isArray(d.products))throw 0;
+    if(!confirm(`Restore backup with ${d.products.length} products and ${(d.sales||[]).length} sales? This REPLACES what's on this phone now.`))return;
+    S=Object.assign(DEFAULT(),d);S.settings=Object.assign(DEFAULT().settings,d.settings);save(true);go('market');toast('Backup restored ✓')}catch(err){alert('That file is not a Rare Species Stock backup.')}t.value=''}
+});
+function resizeImage(file,max=360){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.78))};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej()};img.src=url})}
+
+/* ---------- start ---------- */
+(async()=>{
+  const d=await load();
+  if(d){S=Object.assign(DEFAULT(),d);S.settings=Object.assign(DEFAULT().settings,d.settings)}
+  render();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
