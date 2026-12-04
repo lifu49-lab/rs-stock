@@ -127,6 +127,23 @@ h3.cath span:last-child{text-transform:none;letter-spacing:0;font-weight:500}
 .cg b{font-size:16px}
 .vs{display:block;font-size:11px;color:var(--mute);margin-top:2px}
 .note{font-size:13px;color:var(--ink);background:var(--gold2);border-radius:8px;padding:4px 8px;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+.bundles{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.bbtn{flex:1;min-width:140px;border:1.5px dashed var(--rust);background:var(--rust2);color:var(--rust);border-radius:12px;padding:11px 10px;font-size:15px;font-weight:700;font-family:inherit}
+.bcount{position:sticky;top:-16px;z-index:2;background:var(--bg);padding:10px 2px;font-size:16px;color:var(--mute)}
+.bcount.ok{color:var(--green)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.btile{position:relative;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:4px 4px 6px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.btile.on{border-color:var(--green);background:var(--green2)}
+.btile .thumb{width:100%;height:auto;aspect-ratio:1;border-radius:8px}
+.btile .tn{font-size:12px;font-weight:600;line-height:1.2;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.btile .tv{font-size:11px;color:var(--mute)}
+.bn{position:absolute;top:6px;left:6px;background:var(--green);color:#fff;font-weight:700;font-size:13px;border-radius:99px;padding:1px 7px;z-index:1}
+.bn:empty,.btile:not(.on) .bminus{display:none}
+.bminus{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:99px;border:0;background:#fff;font-size:18px;box-shadow:0 1px 3px rgba(0,0,0,.2);z-index:1}
+.btn:disabled{opacity:.45}
+.brow{display:grid;grid-template-columns:64px 1fr auto 80px 28px;gap:6px;align-items:center;margin-top:6px}
+.brow input,.brow select{margin:0}
+.brow span{font-size:14px;color:var(--mute)}
 .menu .card{display:flex;align-items:center;gap:12px}
 .menu .ic{width:40px;height:40px;border-radius:10px;background:var(--green2);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
 </style>
@@ -154,7 +171,7 @@ const money=n=>{n=Math.round((+n||0)*100)/100;return(n<0?'−':'')+cur()+Math.ab
 const STATUS={active:'Active',testing:'Testing',noremake:"Selling down – don't remake",retired:'Retired'};
 
 const DEFAULT=()=>({version:1,
-  settings:{currency:'£',categories:['Earrings','Necklaces','Prints','Stickers','Cards','T-shirts','Puppets','Magnets','Other'],pay:'card',lastBackup:0},
+  settings:{currency:'£',categories:['Earrings','Necklaces','Prints','Stickers','Cards','T-shirts','Puppets','Magnets','Other'],pay:'card',lastBackup:0,bundles:[{category:'Stickers',qty:5,price:3},{category:'Cards',qty:3,price:9}]},
   products:[],markets:[],sales:[],adjustments:[],shopifyMap:{},importedKeys:{}});
 let S=DEFAULT();
 let V={tab:'market'};
@@ -278,11 +295,30 @@ function vMarketPick(m){
   const prods=S.products.filter(p=>p.status!=='retired'&&!m.productIds.includes(p.id));
   return `<p class="hint">Tick anything else you have on the table today.</p>${pickList(prods,()=>false)}<button class="btn block" data-act="m-pick-save">Add to market</button>`;
 }
+const bLabel=b=>`${b.qty} ${b.category.toLowerCase()} for ${money(b.price)}`;
+function bundleButtons(m){const bs=(S.settings.bundles||[]).map((b,i)=>[b,i]).filter(([b])=>m.productIds.some(id=>{const p=getP(id);return p&&p.category===b.category}));
+  return bs.length?`<div class="bundles">${bs.map(([b,i])=>`<button class="bbtn" data-act="bundle" data-i="${i}">🎁 ${esc(bLabel(b))}</button>`).join('')}</div>`:''}
+let BP=null;
+function bundleModal(i){const b=S.settings.bundles[i];const m=openMarket();BP={i,picks:{}};
+  const prods=m.productIds.map(getP).filter(p=>p&&p.category===b.category);
+  modal(`<h2>🎁 ${esc(bLabel(b))}</h2><p class="hint">Tap each item the customer picks. Tap again for a second of the same; − to take one off. Buying ${b.qty*2}? That's 2 bundles.</p>
+  <div class="bcount" id="bcount"></div>
+  <div class="bgrid">${prods.map(p=>`<div class="btile" data-act="b-add" data-id="${p.id}">${thumb(p)}<span class="bn" id="bn-${p.id}"></span><button class="bminus" data-act="b-sub" data-id="${p.id}" id="bm-${p.id}">−</button><div class="tn">${esc(p.name)}</div><div class="tv">${p.pod?'':p.stock+' left'}</div></div>`).join('')}</div>
+  <div class="seg"><button data-act="cpay" data-pay="card" class="${S.settings.pay==='card'?'on':''}">💳 Card</button><button data-act="cpay" data-pay="cash" class="${S.settings.pay==='cash'?'on':''}">💷 Cash</button></div>
+  <label>Notes<textarea id="bnote" placeholder="Optional remarks…"></textarea></label>
+  <button class="btn block big" id="bgo" data-act="b-go">Record bundle</button>
+  <button class="btn sec block" data-act="modal-close">Cancel</button>`);bUpdate()}
+function bUpdate(){const b=S.settings.bundles[BP.i];const n=Object.values(BP.picks).reduce((a,x)=>a+x,0);const ok=n>0&&n%b.qty===0;
+  $('#bcount').innerHTML=n===0?`Pick ${b.qty} ${esc(b.category.toLowerCase())}`:ok?`<b>${n/b.qty} bundle${n/b.qty>1?'s':''} · ${money(n/b.qty*b.price)}</b> (${n} items)`:`${n} picked – pick ${b.qty-n%b.qty} more`;
+  $('#bcount').classList.toggle('ok',ok);
+  $$('.btile').forEach(t=>{const id=t.dataset.id,c=BP.picks[id]||0;$('#bn-'+id).textContent=c?'×'+c:'';t.classList.toggle('on',c>0)});
+  const g=$('#bgo');g.disabled=!ok;g.textContent=ok?`Record ${money(n/b.qty*b.price)}`:'Record bundle'}
 function vMarketLive(m){
   return `<div id="mstats"></div>
   <div class="seg" id="payseg"><button data-act="pay" data-pay="card" class="${S.settings.pay==='card'?'on':''}">💳 Card (SumUp)</button><button data-act="pay" data-pay="cash" class="${S.settings.pay==='cash'?'on':''}">💷 Cash</button></div>
   <input type="search" id="msearch" placeholder="Search products…" value="${esc(V.q||'')}" autocomplete="off">
   <p class="hint">Tap = sold 1. Tap <b>⋯</b> for a discount, several items, or a different payment.</p>
+  ${bundleButtons(m)}
   <div class="grid" id="mgrid"></div>
   <button class="btn sec block" data-act="m-pick" style="margin-top:14px">+ Add products to this market</button>
   <h3>Sales today</h3><p class="hint" style="margin-top:-4px">Tap a sale to add or edit a note.</p><div class="card log" id="mlog"></div>`;
@@ -294,7 +330,7 @@ function refreshMarket(){
   const prods=m.productIds.map(getP).filter(p=>p&&(!q||norm(fullName(p)+' '+p.category).includes(q)));
   $('#mgrid').innerHTML=prods.length?byCat(prods,p=>p.category).map(([c,ps])=>`<div class="gh">${esc(c)} <span>${ps.length}</span></div>`+ps.map(tile).join('')).join(''):'<p class="empty" style="grid-column:1/-1">Nothing here.</p>';
   const ss=t.sales.slice().sort((a,b)=>b.ts-a.ts);
-  $('#mlog').innerHTML=ss.length?ss.map(s=>`<div class="row tap" data-act="sale-note" data-id="${s.id}"><span class="sub" style="width:42px">${fmtTime(s.ts)}</span><div class="grow"><div class="nm">${esc(saleName(s))}</div><div class="sub">${s.qty} × ${money(s.unitPrice)} · ${s.pay==='cash'?'Cash':s.pay==='card'?'Card':'Found at count'}</div>${s.note?`<div class="note">📝 ${esc(s.note)}</div>`:''}</div><b>${money(s.qty*s.unitPrice)}</b><button class="x" data-act="sale-del" data-id="${s.id}" aria-label="Remove">×</button></div>`).join(''):'<p class="empty">No sales yet. Good luck today!</p>';
+  $('#mlog').innerHTML=ss.length?ss.map(s=>`<div class="row tap" data-act="sale-note" data-id="${s.id}"><span class="sub" style="width:42px">${fmtTime(s.ts)}</span><div class="grow"><div class="nm">${esc(saleName(s))}</div><div class="sub">${s.qty} × ${money(s.unitPrice)} · ${s.pay==='cash'?'Cash':s.pay==='card'?'Card':'Found at count'}${s.bundle?' · 🎁 '+esc(s.bundle):''}</div>${s.note?`<div class="note">📝 ${esc(s.note)}</div>`:''}</div><b>${money(s.qty*s.unitPrice)}</b><button class="x" data-act="sale-del" data-id="${s.id}" aria-label="Remove">×</button></div>`).join(''):'<p class="empty">No sales yet. Good luck today!</p>';
 }
 function tile(p){const out=!p.pod&&p.stock<=0;
   return `<div class="tile ${out?'out':''}" data-act="sell" data-id="${p.id}" id="t-${p.id}">${thumb(p)}<button class="more" data-act="sell-custom" data-id="${p.id}" aria-label="More">⋯</button><div class="tn">${esc(p.name)}</div>${p.variant?`<div class="tv">${esc(p.variant)}</div>`:''}<div class="tp">${money(p.priceMarket)}<span class="${!p.pod&&p.stock<=1?'lo':''}">${p.pod?'order':p.stock+' left'}</span></div></div>`}
@@ -482,10 +518,13 @@ function vMore(){
   <h3>Settings</h3>
   <div class="card"><label>Currency symbol<input type="text" id="scur" value="${esc(cur())}" style="width:90px"></label>
   <label>Categories (one per line)<textarea id="scats" style="min-height:150px">${esc(S.settings.categories.join('\n'))}</textarea></label>
+  <label>Market bundle deals</label>
+  ${(S.settings.bundles||[]).map((b,i)=>`<div class="brow"><input type="number" class="bq" inputmode="numeric" value="${b.qty}" aria-label="How many"><select class="bc">${S.settings.categories.map(c=>`<option ${c===b.category?'selected':''}>${esc(c)}</option>`).join('')}</select><span>for</span><input type="number" class="bp" inputmode="decimal" step="0.01" value="${b.price}" aria-label="Price"><button class="x" data-act="b-row-del" data-i="${i}">×</button></div>`).join('')}
+  <button class="link" data-act="b-row-add">+ Add bundle deal</button>
   <button class="btn block" data-act="settings-save">Save settings</button></div>
   <h3>Install tip</h3><p class="hint">Always open the app from its <b>home-screen icon</b> – Safari tabs keep separate data. If you delete the icon, the data goes with it, so keep a backup.</p>
   <button class="btn warn block" data-act="wipe" style="margin-top:20px">Erase all data</button>
-  <p class="hint" style="text-align:center">Rare Species Stock · v1.6</p>`;
+  <p class="hint" style="text-align:center">Rare Species Stock · v1.7</p>`;
 }
 function vStocktake(){
   const ps=S.products.filter(p=>!p.pod&&p.status!=='retired').sort((a,b)=>(a.category||'').localeCompare(b.category||'')||fullName(a).localeCompare(fullName(b)));
@@ -623,6 +662,17 @@ const A={
  'sell-custom':el=>{const p=getP(el.dataset.id);if(p)customSellModal(p)},
  cpay:el=>{$$('.mbox .seg button').forEach(b=>b.classList.toggle('on',b===el))},
  'sell-custom-go':el=>{const p=getP(el.dataset.id);const q=Math.max(1,parseInt($('#cq').value)||1);const pr=num($('#cp').value);const pay=($('.mbox .seg button.on')||{}).dataset?.pay||S.settings.pay;const note=$('#cnote').value.trim();closeModal();sell(p,q,pr,pay,note)},
+ bundle:el=>bundleModal(+el.dataset.i),
+ 'b-add':el=>{BP.picks[el.dataset.id]=(BP.picks[el.dataset.id]||0)+1;bUpdate()},
+ 'b-sub':el=>{const id=el.dataset.id;if(BP.picks[id]){BP.picks[id]--;if(!BP.picks[id])delete BP.picks[id]}bUpdate()},
+ 'b-go':()=>{const b=S.settings.bundles[BP.i];const m=openMarket();const n=Object.values(BP.picks).reduce((a,x)=>a+x,0);if(!n||n%b.qty)return;
+   const pay=($('.mbox .seg button.on')||{}).dataset?.pay||S.settings.pay;const note=$('#bnote').value.trim();const unit=Math.round(b.price/b.qty*10000)/10000;const bid=uid();
+   const low=Object.entries(BP.picks).map(([id,q])=>[getP(id),q]).filter(([p,q])=>!p.pod&&p.stock-q<0);
+   if(low.length&&!confirm(`Stock shows too few of: ${low.map(([p])=>p.name).join(', ')}. Record anyway?`))return;
+   const made=Object.entries(BP.picks).map(([id,q])=>{const s=recordSale(getP(id),q,unit,{channel:'market',marketId:m.id,pay,bundle:bLabel(b),bundleId:bid});if(note)s.note=note;return s});
+   closeModal();save();refreshMarket();toast(`🎁 Bundle sold · ${money(n/b.qty*b.price)}`,()=>{made.forEach(removeSale);save();refreshMarket()})},
+ 'b-row-add':()=>{readBundles();S.settings.bundles.push({category:S.settings.categories[0],qty:2,price:0});save();render()},
+ 'b-row-del':el=>{readBundles();S.settings.bundles.splice(+el.dataset.i,1);save();render()},
  'sale-note':(el,e)=>{const s=S.sales.find(x=>x.id===el.dataset.id);if(!s)return;modal(`<h2>Note</h2><div class="sub">${esc(saleName(s))} · ${s.qty} × ${money(s.unitPrice)} · ${fmtTime(s.ts)}</div><label>Notes<textarea id="snote" placeholder="Remarks about this sale…">${esc(s.note||'')}</textarea></label><button class="btn block big" data-act="sale-note-save" data-id="${s.id}">Save note</button><button class="btn sec block" data-act="modal-close">Cancel</button>`);setTimeout(()=>{const t=$('#snote');if(t)t.focus()},50)},
  'sale-note-save':el=>{const s=S.sales.find(x=>x.id===el.dataset.id);if(s){s.note=$('#snote').value.trim();if(!s.note)delete s.note}closeModal();save();refreshMarket();if(V.sub==='summary'||V.sub==='history')render()},
  'sale-del':el=>{const s=S.sales.find(x=>x.id===el.dataset.id);if(s&&confirm(`Remove this sale of "${saleName(s)}"? Stock goes back up.`)){removeSale(s);save();refreshMarket()}},
@@ -674,12 +724,12 @@ const A={
  'shop-import':doImport,
  photos:()=>fetchPhotos(false),
  backup:async()=>{const ok=await shareOrDownload(`rare-species-stock-backup-${today()}.json`,JSON.stringify(S),'application/json');if(ok){S.settings.lastBackup=Date.now();save(true);render();toast('Backup created – save it to Files / iCloud Drive')}},
- 'export-sales':()=>{const rows=[['Date','Time','Channel','Market','Order','Product','Variant','Category','Qty','Unit price','Total','Payment','Notes']];
+ 'export-sales':()=>{const rows=[['Date','Time','Channel','Market','Order','Product','Variant','Category','Qty','Unit price','Total','Payment','Bundle','Notes']];
    const sorted=S.sales.slice().sort((a,b)=>a.ts-b.ts);
    for(const s of sorted){const p=getP(s.productId);const m=s.marketId?getM(s.marketId):null;const d=new Date(s.ts);
-     rows.push([new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),fmtTime(s.ts),s.channel==='online'?'Shopify':'Market',m?m.name:'',s.orderRef||'',p?p.name:(s.pname||''),p?p.variant:'',p?p.category:(s.pcat||''),s.qty,s.unitPrice.toFixed(2),(s.qty*s.unitPrice).toFixed(2),s.pay==='unknown'?'found at count':s.pay,s.note||''])}
+     rows.push([new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),fmtTime(s.ts),s.channel==='online'?'Shopify':'Market',m?m.name:'',s.orderRef||'',p?p.name:(s.pname||''),p?p.variant:'',p?p.category:(s.pcat||''),s.qty,s.unitPrice.toFixed(2),(s.qty*s.unitPrice).toFixed(2),s.pay==='unknown'?'found at count':s.pay,s.bundle||'',s.note||''])}
    shareOrDownload(`rare-species-sales-${today()}.csv`,rows.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv')},
- 'settings-save':()=>{S.settings.currency=$('#scur').value.trim()||'£';const cats=$('#scats').value.split('\n').map(x=>x.trim()).filter(Boolean);S.settings.categories=[...new Set(cats.length?cats:['Other'])];save(true);render();toast('Settings saved')},
+ 'settings-save':()=>{readBundles();S.settings.currency=$('#scur').value.trim()||'£';const cats=$('#scats').value.split('\n').map(x=>x.trim()).filter(Boolean);S.settings.categories=[...new Set(cats.length?cats:['Other'])];save(true);render();toast('Settings saved')},
  wipe:()=>{if(!confirm('Erase ALL products, markets and sales from this phone?'))return;if(prompt('Type ERASE to confirm')!=='ERASE')return;S=DEFAULT();save(true);go('market');toast('All data erased')},
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f){e.preventDefault();e.stopPropagation();f(el,e)}});
@@ -715,6 +765,7 @@ async function fetchPhotos(quiet){
   for(const p of todo){try{const r=await fetch(p.photoUrl,{mode:'cors'});if(!r.ok)throw 0;p.photo=await resizeImage(await r.blob());ok++}catch(e){}}
   save(true);if(V.tab==='products'&&!V.sub)refreshProducts();
   if(ok)toast(`Saved ${ok} Shopify photo${ok>1?'s':''} for offline use ✓`);else if(!quiet)toast('Could not download photos – try again with Wi-Fi')}
+function readBundles(){const rows=$$('.brow');if(!rows.length)return;S.settings.bundles=rows.map(r=>({qty:Math.max(1,parseInt(r.querySelector('.bq').value)||1),category:r.querySelector('.bc').value,price:num(r.querySelector('.bp').value)}))}
 function resizeImage(file,max=360){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();
   img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.78))};
   img.onerror=()=>{URL.revokeObjectURL(url);rej()};img.src=url})}
