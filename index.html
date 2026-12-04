@@ -115,6 +115,17 @@ table.t th{color:var(--mute);font-weight:600;font-size:12px;text-transform:upper
 table.t td.n,table.t th.n{text-align:right}
 details{margin:8px 0}
 summary{color:var(--green);font-weight:600;font-size:14px;cursor:pointer}
+.gh{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:10px 2px 0}
+.gh span{font-weight:600;opacity:.7}
+h3.cath{display:flex;justify-content:space-between;gap:8px}
+h3.cath span:last-child{text-transform:none;letter-spacing:0;font-weight:500}
+.navp{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:6px 0 4px}
+.navp b{font-size:16px}
+.navp button{border:0;background:none;font-size:24px;width:44px;height:40px;color:var(--green);border-radius:10px}
+.navp button:disabled{color:var(--line)}
+.cg{display:flex;justify-content:space-between;align-items:baseline;margin:20px 2px 6px}
+.cg b{font-size:16px}
+.vs{display:block;font-size:11px;color:var(--mute);margin-top:2px}
 .menu .card{display:flex;align-items:center;gap:12px}
 .menu .ic{width:40px;height:40px;border-radius:10px;background:var(--green2);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
 </style>
@@ -184,6 +195,9 @@ function removeSale(s){S.sales=S.sales.filter(x=>x.id!==s.id);const p=getP(s.pro
 function adjust(p,delta,reason){if(!delta)return;S.adjustments.push({id:uid(),ts:Date.now(),productId:p.id,pname:fullName(p),delta,reason});p.stock+=delta}
 const norm=s=>String(s||'').toLowerCase().replace(/[–—]/g,'-').replace(/\s+/g,' ').trim();
 
+function catIdx(c){const i=S.settings.categories.indexOf(c);return i<0?999:i}
+function byCat(items,getCat){const g={};for(const it of items){const c=getCat(it)||'Other';(g[c]=g[c]||[]).push(it)}
+  return Object.entries(g).sort((a,b)=>catIdx(a[0])-catIdx(b[0])||a[0].localeCompare(b[0]))}
 /* ---------- UI plumbing ---------- */
 const ICON={
  market:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l1 5H3z"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>',
@@ -245,7 +259,7 @@ function vMarketHome(){
 }
 function pickList(prods,checked){
   if(!prods.length)return'<p class="empty">No products to show.</p>';
-  const cats=[...new Set(prods.map(p=>p.category||'Other'))];
+  const cats=byCat(prods,p=>p.category).map(x=>x[0]);
   return cats.map(c=>`<div class="sub" style="margin:12px 2px 2px;font-weight:600">${esc(c)}</div>`+prods.filter(p=>(p.category||'Other')===c).map(p=>`<label class="pick"><input type="checkbox" class="pk" value="${p.id}" ${checked(p)?'checked':''}>${thumb(p)}<span class="grow"><span class="nm" style="display:block">${esc(fullName(p))}</span><span class="sub">${stockText(p)} · ${money(p.priceMarket)}</span></span></label>`).join('')).join('');
 }
 function vMarketNew(){
@@ -277,7 +291,7 @@ function refreshMarket(){
   $('#mstats').innerHTML=`<div class="stats"><div class="stat"><b>${money(t.rev)}</b><span>Sales</span></div><div class="stat"><b>${t.units}</b><span>Items sold</span></div><div class="stat"><b class="${t.net<0?'neg':''}">${money(t.net)}</b><span>After ${money(t.fee)} fee</span></div></div>`;
   const q=norm(V.q);
   const prods=m.productIds.map(getP).filter(p=>p&&(!q||norm(fullName(p)+' '+p.category).includes(q)));
-  $('#mgrid').innerHTML=prods.length?prods.map(tile).join(''):'<p class="empty" style="grid-column:1/-1">Nothing here.</p>';
+  $('#mgrid').innerHTML=prods.length?byCat(prods,p=>p.category).map(([c,ps])=>`<div class="gh">${esc(c)} <span>${ps.length}</span></div>`+ps.map(tile).join('')).join(''):'<p class="empty" style="grid-column:1/-1">Nothing here.</p>';
   const ss=t.sales.slice().sort((a,b)=>b.ts-a.ts);
   $('#mlog').innerHTML=ss.length?ss.map(s=>`<div class="row"><span class="sub" style="width:42px">${fmtTime(s.ts)}</span><div class="grow"><div class="nm">${esc(saleName(s))}</div><div class="sub">${s.qty} × ${money(s.unitPrice)} · ${s.pay==='cash'?'Cash':s.pay==='card'?'Card':'Found at count'}</div></div><b>${money(s.qty*s.unitPrice)}</b><button class="x" data-act="sale-del" data-id="${s.id}" aria-label="Remove">×</button></div>`).join(''):'<p class="empty">No sales yet. Good luck today!</p>';
 }
@@ -329,7 +343,7 @@ function vMarketSum(id){
 /* ---------- PRODUCTS ---------- */
 function vProducts(){
   if(V.sub==='edit')return vProductEdit();
-  const cats=S.settings.categories;const cat=V.cat||'All';const st=V.st||'live';
+  const used=new Set(S.products.map(p=>p.category));const cats=S.products.length?S.settings.categories.filter(c=>used.has(c)):S.settings.categories;const cat=V.cat||'All';const st=V.st||'live';
   return `${backupNag()}<input type="search" id="psearch" placeholder="Search products…" value="${esc(V.q||'')}" autocomplete="off">
   <div class="chips">${['All',...cats].map(c=>`<button class="chip ${c===cat?'on':''}" data-act="pcat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div class="chips">${[['live','On sale'],['testing','Testing'],['noremake','Selling down'],['retired','Retired'],['all','All']].map(([k,l])=>`<button class="chip ${k===st?'on':''}" data-act="pst" data-st="${k}">${l}</button>`).join('')}</div>
@@ -341,7 +355,8 @@ function refreshProducts(){
   ps.sort((a,b)=>(a.category||'').localeCompare(b.category||'')||fullName(a).localeCompare(fullName(b)));
   const stockUnits=ps.filter(p=>!p.pod).reduce((a,p)=>a+Math.max(0,p.stock),0);
   $('#plist').innerHTML=(S.products.length?`<p class="hint">${ps.length} product${ps.length===1?'':'s'} · ${stockUnits} items in stock</p>`:'')+
-   (ps.length?ps.map(p=>`<div class="card row tap" data-act="p-edit" data-id="${p.id}">${thumb(p)}<div class="grow"><div class="nm">${esc(fullName(p))}</div><div class="sub">${esc(p.category||'')} · ${stockText(p)}</div><div class="sub">Market ${money(p.priceMarket)} · Online ${money(p.priceOnline)} ${statusPill(p)}</div></div></div>`).join('')
+   (ps.length?byCat(ps,p=>p.category).map(([c,list])=>{const su=list.filter(p=>!p.pod).reduce((a,p)=>a+Math.max(0,p.stock),0);
+     return `<h3 class="cath"><span>${esc(c)} · ${list.length}</span><span>${list.every(p=>p.pod)?'made to order':su+' in stock'}</span></h3>`+list.map(p=>`<div class="card row tap" data-act="p-edit" data-id="${p.id}">${thumb(p)}<div class="grow"><div class="nm">${esc(fullName(p))}</div><div class="sub">${stockText(p)}</div><div class="sub">Market ${money(p.priceMarket)} · Online ${money(p.priceOnline)} ${statusPill(p)}</div></div></div>`).join('')}).join('')
    :(S.products.length?'<p class="empty">No products match.</p>':`<div class="card"><p><b>Welcome!</b> Add your products one by one with <b>+ Add</b>, or import your Shopify product list from <b>More → Import from Shopify</b>.</p><button class="btn block" data-act="p-new">+ Add first product</button></div>`));
 }
 function vProductEdit(){
@@ -378,11 +393,25 @@ function vHistory(){
 }
 
 /* ---------- INSIGHTS ---------- */
-function periodStart(){const d=V.per||'90';if(d==='all')return 0;if(d==='year')return new Date(new Date().getFullYear(),0,1).getTime();return Date.now()-(+d)*864e5}
+function periodRange(per,off){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();let a,b,label;
+  const short=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  if(per==='all')return{from:0,to:Infinity,label:'All time'};
+  if(per==='week'){const d=new Date(y,m,now.getDate());const dow=(d.getDay()+6)%7;a=new Date(y,m,d.getDate()-dow+7*off);b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+7);
+    const e=new Date(b-864e5);label=`${short(a)} – ${short(e)} ${e.getFullYear()}`+(off===0?' (this week)':off===-1?' (last week)':'')}
+  else if(per==='month'){a=new Date(y,m+off,1);b=new Date(y,m+off+1,1);label=a.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}
+  else if(per==='quarter'){const q0=Math.floor(m/3)*3;a=new Date(y,q0+3*off,1);b=new Date(y,q0+3*off+3,1);const e=new Date(b-864e5);
+    label=`Q${Math.floor(a.getMonth()/3)+1} ${a.getFullYear()} · ${a.toLocaleDateString('en-GB',{month:'short'})}–${e.toLocaleDateString('en-GB',{month:'short'})}`}
+  else{a=new Date(y+off,0,1);b=new Date(y+off+1,0,1);label=String(y+off)}
+  return{from:a.getTime(),to:b.getTime(),label}}
+const mTs=m=>new Date((m.date||'1970-01-01')+'T12:00').getTime();
 function vInsights(){
-  const per=V.per||'90',ch=V.ch||'both',from=periodStart();
-  const sales=S.sales.filter(s=>s.ts>=from&&(ch==='both'||s.channel===ch));
-  const mkts=S.markets.filter(m=>new Date((m.date||'1970-01-01')+'T12:00').getTime()>=from);
+  const per=V.per||'month',off=V.off||0,ch=V.ch||'both',R=periodRange(per,off),from=R.from,to=R.to;
+  const inCh=s=>ch==='both'||s.channel===ch;
+  const sales=S.sales.filter(s=>s.ts>=from&&s.ts<to&&inCh(s));
+  const mkts=S.markets.filter(m=>mTs(m)>=from&&mTs(m)<to);
+  let prevRev=null;if(per!=='all'){const P=periodRange(per,off-1);prevRev=S.sales.filter(s=>s.ts>=P.from&&s.ts<P.to&&inCh(s)).reduce((a,s)=>a+s.qty*s.unitPrice,0)}
+  const longP=per==='quarter'||per==='year'||per==='all';
   const st={};let mRev=0,oRev=0,units=0;
   for(const s of sales){const k=s.productId;st[k]=st[k]||{m:0,o:0,rev:0,last:0,name:s.pname,cat:s.pcat};const t=s.qty*s.unitPrice;
     if(s.channel==='market'){st[k].m+=s.qty;mRev+=t}else{st[k].o+=s.qty;oRev+=t}st[k].rev+=t;units+=s.qty;st[k].last=Math.max(st[k].last,s.ts)}
@@ -393,32 +422,38 @@ function vInsights(){
     return{id,p,name:p?fullName(p):(x.name||'(deleted)'),cat:p?p.category:(x.cat||'Other'),...x,u:x.m+x.o,brought}});
   const sold=rows.filter(r=>r.u>0).map(r=>r.u).sort((a,b)=>b-a);
   const topCut=sold.length?Math.max(3,sold[Math.max(0,Math.ceil(sold.length*0.2)-1)]):Infinity;
-  for(const r of rows)r.tag=tagFor(r,topCut);
+  for(const r of rows)r.tag=tagFor(r,topCut,longP);
   rows.sort((a,b)=>b.u-a.u||b.rev-a.rev||a.name.localeCompare(b.name));
   const cats={};for(const r of rows){const c=r.cat||'Other';cats[c]=cats[c]||{u:0,rev:0,stock:0};cats[c].u+=r.u;cats[c].rev+=r.rev;if(r.p&&!r.p.pod)cats[c].stock+=Math.max(0,r.p.stock)}
   const f=V.tf||'all';
-  const shown=rows.filter(r=>f==='all'||r.tag.k===f);
-  return `<div class="chips">${[['30','30 days'],['90','90 days'],['year','This year'],['all','All time']].map(([k,l])=>`<button class="chip ${k===per?'on':''}" data-act="per" data-v="${k}">${l}</button>`).join('')}</div>
+  const shown=rows.filter(r=>f==='all'||r.tag.k===f);const grp=V.grp||'cat';
+  const prow=r=>`<div class="card row ${r.p?'tap':''}" ${r.p?`data-act="p-edit" data-id="${r.id}"`:''}>${thumb(r.p||{name:r.name})}<div class="grow"><div class="nm">${esc(r.name)}</div>
+   <div class="sub">Market ${r.m} · Shopify ${r.o}${r.brought?` · brought to ${r.brought} market${r.brought>1?'s':''}`:''}</div>
+   <div class="sub">${r.p?(r.p.pod?'Made to order':`<span class="${r.p.stock<0?'neg':''}">${r.p.stock} left</span>`):''}${r.last?` · last sold ${fmtDay(r.last)}`:''} ${r.tag.html}</div></div><div class="r"><b>${r.u}</b><div class="sub">${money(r.rev)}</div></div></div>`;
+  const plist=!shown.length?'<p class="empty">Nothing in this group.</p>':grp==='top'?shown.map(prow).join(''):
+    byCat(shown,r=>r.cat).map(([c,list])=>`<div class="cg"><b>${esc(c)}</b><span class="sub">${list.reduce((a,r)=>a+r.u,0)} sold · ${money(list.reduce((a,r)=>a+r.rev,0))}</span></div>`+list.map(prow).join('')).join('');
+  const diff=prevRev==null?'':`<span class="vs">${prevRev===0&&mRev+oRev===0?'same as before':`prev. ${money(prevRev)}`}</span>`;
+  return `<div class="chips">${[['week','Weekly'],['month','Monthly'],['quarter','Quarterly'],['year','Yearly'],['all','All time']].map(([k,l])=>`<button class="chip ${k===per?'on':''}" data-act="per" data-v="${k}">${l}</button>`).join('')}</div>
+  ${per==='all'?'':`<div class="navp"><button data-act="off" data-v="-1" aria-label="Previous">‹</button><b>${esc(R.label)}</b><button data-act="off" data-v="1" aria-label="Next" ${off>=0?'disabled':''}>›</button></div>`}
   <div class="seg"><button data-act="ch" data-v="both" class="${ch==='both'?'on':''}">Both</button><button data-act="ch" data-v="market" class="${ch==='market'?'on':''}">Markets</button><button data-act="ch" data-v="online" class="${ch==='online'?'on':''}">Shopify</button></div>
-  <div class="stats"><div class="stat"><b>${money(mRev+oRev)}</b><span>Sales</span></div><div class="stat"><b>${money(mRev)}</b><span>Markets</span></div><div class="stat"><b>${money(oRev)}</b><span>Shopify</span></div></div>
+  <div class="stats"><div class="stat"><b>${money(mRev+oRev)}</b><span>Sales</span>${diff}</div><div class="stat"><b>${money(mRev)}</b><span>Markets</span></div><div class="stat"><b>${money(oRev)}</b><span>Shopify</span></div></div>
   <div class="stats"><div class="stat"><b>${units}</b><span>Items sold</span></div><div class="stat"><b>${mkts.length}</b><span>Markets</span></div><div class="stat"><b>${money(fees)}</b><span>Table fees</span></div></div>
   <h3>Products</h3>
+  <div class="seg"><button data-act="grp" data-v="cat" class="${grp==='cat'?'on':''}">By category</button><button data-act="grp" data-v="top" class="${grp==='top'?'on':''}">Top sellers</button></div>
   <div class="chips">${[['all','All'],['best','Best sellers'],['remake','Remake?'],['slow',"Don't remake"],['down','Selling down']].map(([k,l])=>`<button class="chip ${k===f?'on':''}" data-act="tf" data-v="${k}">${l}</button>`).join('')}</div>
-  ${shown.length?shown.map(r=>`<div class="card row ${r.p?'tap':''}" ${r.p?`data-act="p-edit" data-id="${r.id}"`:''}>${thumb(r.p||{name:r.name})}<div class="grow"><div class="nm">${esc(r.name)}</div>
-   <div class="sub">Market ${r.m} · Shopify ${r.o}${r.brought?` · brought to ${r.brought} market${r.brought>1?'s':''}`:''}</div>
-   <div class="sub">${r.p?(r.p.pod?'Made to order':`<span class="${r.p.stock<0?'neg':''}">${r.p.stock} left</span>`):''}${r.last?` · last sold ${fmtDay(r.last)}`:''} ${r.tag.html}</div></div><div class="r"><b>${r.u}</b><div class="sub">${money(r.rev)}</div></div></div>`).join(''):'<p class="empty">Nothing in this group.</p>'}
-  <details><summary>How the labels work</summary><p class="hint"><b>Best seller</b>: in your top 20% by items sold (at least 3) in this period.<br><b>Remake?</b>: sold 2+ and only 0–1 left.<br><b>Don't remake</b>: no sales in this period after being in your range 45+ days, or after going to 2+ markets.<br><b>Selling down</b>: you set the status to "Selling down – don't remake".<br>Unique earrings (1–2 each) will rarely be "best sellers" alone – check the <b>Categories</b> table for those.</p></details>
+  ${plist}
+  <details><summary>How the labels work</summary><p class="hint"><b>Best seller</b>: in your top 20% by items sold (at least 3) in this period.<br><b>Remake?</b>: sold 2+ and only 0–1 left.<br><b>Don't remake</b>: no sales after going to 2+ markets in this period – or, in quarterly / yearly / all-time view, no sales after 45+ days in your range.<br><b>Selling down</b>: you set the status to "Selling down – don't remake".<br>Unique earrings (1–2 each) will rarely be "best sellers" alone – check the <b>Categories</b> table for those.</p></details>
   <h3>Categories</h3>
-  <div class="card"><table class="t"><tr><th>Category</th><th class="n">Sold</th><th class="n">Sales</th><th class="n">In stock</th></tr>${Object.entries(cats).sort((a,b)=>b[1].u-a[1].u).map(([c,x])=>`<tr><td>${esc(c)}</td><td class="n">${x.u}</td><td class="n">${money(x.rev)}</td><td class="n">${x.stock}</td></tr>`).join('')}</table></div>
+  <div class="card"><table class="t"><tr><th>Category</th><th class="n">Sold</th><th class="n">Sales</th><th class="n">In stock</th></tr>${Object.entries(cats).sort((a,b)=>b[1].u-a[1].u||catIdx(a[0])-catIdx(b[0])).map(([c,x])=>`<tr><td>${esc(c)}</td><td class="n">${x.u}</td><td class="n">${money(x.rev)}</td><td class="n">${x.stock}</td></tr>`).join('')}</table></div>
   <h3>Markets</h3>
   ${mkts.length?`<div class="card"><table class="t"><tr><th>Market</th><th class="n">Sales</th><th class="n">Fee</th><th class="n">Net</th></tr>${mkts.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(m=>{const t=mTotals(m);return`<tr class="tap" data-act="m-sum" data-id="${m.id}"><td>${esc(m.name)}<div class="sub">${fmtDate(m.date)}</div></td><td class="n">${money(t.rev)}</td><td class="n">${money(t.fee)}</td><td class="n ${t.net<0?'neg':''}">${money(t.net)}</td></tr>`}).join('')}</table></div>`:'<p class="empty">No markets in this period.</p>'}`;
 }
-function tagFor(r,topCut){
+function tagFor(r,topCut,longP){
   const p=r.p;
   if(p&&p.status==='noremake')return{k:'down',html:'<span class="pill p-down">Selling down</span>'};
   if(r.u>=topCut)return{k:'best',html:'<span class="pill p-best">Best seller</span>'};
   if(p&&!p.pod&&p.stock<=1&&r.u>=2)return{k:'remake',html:'<span class="pill p-remake">Remake?</span>'};
-  if(p&&r.u===0&&(daysSince(p.created)>=45||r.brought>=2))return{k:'slow',html:`<span class="pill p-slow">Don't remake</span>`};
+  if(p&&r.u===0&&((longP&&daysSince(p.created)>=45)||r.brought>=2))return{k:'slow',html:`<span class="pill p-slow">Don't remake</span>`};
   return{k:'',html:''};
 }
 
@@ -446,7 +481,7 @@ function vMore(){
   <button class="btn block" data-act="settings-save">Save settings</button></div>
   <h3>Install tip</h3><p class="hint">Always open the app from its <b>home-screen icon</b> – Safari tabs keep separate data. If you delete the icon, the data goes with it, so keep a backup.</p>
   <button class="btn warn block" data-act="wipe" style="margin-top:20px">Erase all data</button>
-  <p class="hint" style="text-align:center">Rare Species Stock · v1.3</p>`;
+  <p class="hint" style="text-align:center">Rare Species Stock · v1.4</p>`;
 }
 function vStocktake(){
   const ps=S.products.filter(p=>!p.pod&&p.status!=='retired').sort((a,b)=>(a.category||'').localeCompare(b.category||'')||fullName(a).localeCompare(fullName(b)));
@@ -621,7 +656,9 @@ const A={
    if(openMarket())openMarket().productIds=openMarket().productIds.filter(x=>x!==p.id);
    S.products=S.products.filter(x=>x.id!==p.id);save(true);go('products');toast('Deleted. Tip: "Retired" status hides a product without deleting it.')},
  // insights
- per:el=>{V.per=el.dataset.v;render()},
+ per:el=>{V.per=el.dataset.v;V.off=0;render()},
+ off:el=>{V.off=Math.min(0,(V.off||0)+(+el.dataset.v));render()},
+ grp:el=>{V.grp=el.dataset.v;render()},
  ch:el=>{V.ch=el.dataset.v;render()},
  tf:el=>{V.tf=el.dataset.v;render()},
  // more
@@ -651,9 +688,8 @@ document.addEventListener('change',async e=>{const t=e.target;
     if(d.kind==='rs-product-pack'){
       const noSales=S.products.filter(p=>!S.sales.some(s=>s.productId===p.id));
       const replace=noSales.length?confirm(`Replace your current product list with this one?\n\nOK = replace (${noSales.length} products with no sales are removed; anything with sales history is kept).\nCancel = keep your current products and only add new ones.`):false;
-      if(replace){const ids=new Set(noSales.map(p=>p.id));S.products=S.products.filter(p=>!ids.has(p.id));S.markets.forEach(m=>m.productIds=(m.productIds||[]).filter(x=>!ids.has(x)));
-        S.settings.categories=[...new Set([...(d.categories||[]),...S.products.map(p=>p.category),'Other'])]}
-      else for(const c of d.categories||[])if(!S.settings.categories.includes(c))S.settings.categories.push(c);
+      if(replace){const ids=new Set(noSales.map(p=>p.id));S.products=S.products.filter(p=>!ids.has(p.id));S.markets.forEach(m=>m.productIds=(m.productIds||[]).filter(x=>!ids.has(x)))}
+      S.settings.categories=[...new Set([...(d.categories||[]),...S.products.map(p=>p.category),'Other'])];
       const fresh=d.products.filter(n=>!S.products.some(p=>norm(p.name)===norm(n.name)&&norm(p.variant)===norm(n.variant)));
       for(const n of fresh){const p=newProduct(Object.assign({},n,{stock:0}));adjust(p,parseInt(n.stock)||0,'Imported from product list')}
       save(true);go('products');toast(`Added ${fresh.length} products ✓`);t.value='';fetchPhotos(true);return}
