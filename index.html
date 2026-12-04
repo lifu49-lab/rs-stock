@@ -126,6 +126,7 @@ h3.cath span:last-child{text-transform:none;letter-spacing:0;font-weight:500}
 .cg{display:flex;justify-content:space-between;align-items:baseline;margin:20px 2px 6px}
 .cg b{font-size:16px}
 .vs{display:block;font-size:11px;color:var(--mute);margin-top:2px}
+.note{font-size:13px;color:var(--ink);background:var(--gold2);border-radius:8px;padding:4px 8px;margin-top:4px;white-space:pre-wrap;word-break:break-word}
 .menu .card{display:flex;align-items:center;gap:12px}
 .menu .ic{width:40px;height:40px;border-radius:10px;background:var(--green2);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
 </style>
@@ -284,7 +285,7 @@ function vMarketLive(m){
   <p class="hint">Tap = sold 1. Tap <b>⋯</b> for a discount, several items, or a different payment.</p>
   <div class="grid" id="mgrid"></div>
   <button class="btn sec block" data-act="m-pick" style="margin-top:14px">+ Add products to this market</button>
-  <h3>Sales today</h3><div class="card log" id="mlog"></div>`;
+  <h3>Sales today</h3><p class="hint" style="margin-top:-4px">Tap a sale to add or edit a note.</p><div class="card log" id="mlog"></div>`;
 }
 function refreshMarket(){
   const m=openMarket();if(!m||!$('#mgrid'))return;const t=mTotals(m);
@@ -293,14 +294,14 @@ function refreshMarket(){
   const prods=m.productIds.map(getP).filter(p=>p&&(!q||norm(fullName(p)+' '+p.category).includes(q)));
   $('#mgrid').innerHTML=prods.length?byCat(prods,p=>p.category).map(([c,ps])=>`<div class="gh">${esc(c)} <span>${ps.length}</span></div>`+ps.map(tile).join('')).join(''):'<p class="empty" style="grid-column:1/-1">Nothing here.</p>';
   const ss=t.sales.slice().sort((a,b)=>b.ts-a.ts);
-  $('#mlog').innerHTML=ss.length?ss.map(s=>`<div class="row"><span class="sub" style="width:42px">${fmtTime(s.ts)}</span><div class="grow"><div class="nm">${esc(saleName(s))}</div><div class="sub">${s.qty} × ${money(s.unitPrice)} · ${s.pay==='cash'?'Cash':s.pay==='card'?'Card':'Found at count'}</div></div><b>${money(s.qty*s.unitPrice)}</b><button class="x" data-act="sale-del" data-id="${s.id}" aria-label="Remove">×</button></div>`).join(''):'<p class="empty">No sales yet. Good luck today!</p>';
+  $('#mlog').innerHTML=ss.length?ss.map(s=>`<div class="row tap" data-act="sale-note" data-id="${s.id}"><span class="sub" style="width:42px">${fmtTime(s.ts)}</span><div class="grow"><div class="nm">${esc(saleName(s))}</div><div class="sub">${s.qty} × ${money(s.unitPrice)} · ${s.pay==='cash'?'Cash':s.pay==='card'?'Card':'Found at count'}</div>${s.note?`<div class="note">📝 ${esc(s.note)}</div>`:''}</div><b>${money(s.qty*s.unitPrice)}</b><button class="x" data-act="sale-del" data-id="${s.id}" aria-label="Remove">×</button></div>`).join(''):'<p class="empty">No sales yet. Good luck today!</p>';
 }
 function tile(p){const out=!p.pod&&p.stock<=0;
   return `<div class="tile ${out?'out':''}" data-act="sell" data-id="${p.id}" id="t-${p.id}">${thumb(p)}<button class="more" data-act="sell-custom" data-id="${p.id}" aria-label="More">⋯</button><div class="tn">${esc(p.name)}</div>${p.variant?`<div class="tv">${esc(p.variant)}</div>`:''}<div class="tp">${money(p.priceMarket)}<span class="${!p.pod&&p.stock<=1?'lo':''}">${p.pod?'order':p.stock+' left'}</span></div></div>`}
-function sell(p,qty,price,pay){
+function sell(p,qty,price,pay,note){
   const m=openMarket();if(!m)return;
   if(!p.pod&&p.stock-qty<0&&!confirm(`The app shows ${p.stock} of "${fullName(p)}" in stock. Record the sale anyway?`))return;
-  const s=recordSale(p,qty,price,{channel:'market',marketId:m.id,pay:pay||S.settings.pay});
+  const s=recordSale(p,qty,price,{channel:'market',marketId:m.id,pay:pay||S.settings.pay});if(note)s.note=note;
   save();refreshMarket();
   const el=$('#t-'+p.id);if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
   toast(`Sold ${qty>1?qty+' × ':''}${esc(p.name)} · ${money(qty*price)}`,()=>{removeSale(s);save();refreshMarket()});
@@ -309,6 +310,7 @@ function customSellModal(p){
   modal(`<div class="row">${thumb(p)}<div class="grow"><h2 style="margin:0;font-size:19px">${esc(fullName(p))}</h2><div class="sub">${stockText(p)} · market ${money(p.priceMarket)} · online ${money(p.priceOnline)}</div></div></div>
   <div class="two"><label>How many<input type="number" id="cq" inputmode="numeric" value="1" min="1"></label><label>Price each (${esc(cur())})<input type="number" id="cp" inputmode="decimal" step="0.01" value="${num(p.priceMarket).toFixed(2)}"></label></div>
   <div class="seg"><button data-act="cpay" data-pay="card" class="${S.settings.pay==='card'?'on':''}">💳 Card</button><button data-act="cpay" data-pay="cash" class="${S.settings.pay==='cash'?'on':''}">💷 Cash</button></div>
+  <label>Notes<textarea id="cnote" placeholder="e.g. 10% off, gift wrapped, customer asked for a fox version…"></textarea></label>
   <button class="btn block big" data-act="sell-custom-go" data-id="${p.id}">Record sale</button>
   <button class="btn sec block" data-act="modal-close">Cancel</button>`);
 }
@@ -333,6 +335,7 @@ function vMarketSum(id){
   <p class="hint">Tip: compare the Card total with your SumUp report for the day. A gap usually means a missed tap.</p>
   <h3>Sold (${t.units})</h3>
   ${rows.length?`<div class="card log">${rows.map(r=>`<div class="row">${thumb(r.p)}<div class="grow"><div class="nm">${esc(r.name)}</div><div class="sub">${r.qty} sold</div></div><b>${money(r.rev)}</b></div>`).join('')}</div>`:'<p class="empty">Nothing recorded.</p>'}
+  ${t.sales.some(s=>s.note)?`<h3>Notes</h3><div class="card log">${t.sales.filter(s=>s.note).sort((a,b)=>a.ts-b.ts).map(s=>`<div class="row tap" data-act="sale-note" data-id="${s.id}"><span class="sub" style="width:42px">${fmtTime(s.ts)}</span><div class="grow"><div class="nm">${esc(saleName(s))}</div><div class="note">📝 ${esc(s.note)}</div></div></div>`).join('')}</div>`:''}
   <h3>Brought but didn't sell (${notSold.length})</h3>
   ${notSold.length?`<div class="card log">${notSold.map(p=>`<div class="row">${thumb(p)}<div class="grow nm">${esc(fullName(p))}</div><span class="sub">${p.pod?'':p.stock+' left'}</span></div>`).join('')}</div>`:'<p class="empty">Everything you brought sold at least once. 🎉</p>'}
   <div style="margin-top:18px"><button class="btn sec block" data-act="m-edit" data-id="${m.id}">Edit name, date or fee</button>
@@ -347,6 +350,7 @@ function vProducts(){
   return `${backupNag()}<input type="search" id="psearch" placeholder="Search products…" value="${esc(V.q||'')}" autocomplete="off">
   <div class="chips">${['All',...cats].map(c=>`<button class="chip ${c===cat?'on':''}" data-act="pcat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div class="chips">${[['live','On sale'],['testing','Testing'],['noremake','Selling down'],['retired','Retired'],['all','All']].map(([k,l])=>`<button class="chip ${k===st?'on':''}" data-act="pst" data-st="${k}">${l}</button>`).join('')}</div>
+  ${cat!=='All'?`<button class="btn sec block small" data-act="cat-price">Set price for all ${esc(cat)}</button>`:''}
   <div id="plist"></div>`;
 }
 function refreshProducts(){
@@ -386,7 +390,7 @@ function vProductEdit(){
 }
 function vHistory(){
   const p=getP(V.id);if(!p)return'<p class="empty">Not found.</p>';
-  const ev=[...S.sales.filter(s=>s.productId===p.id).map(s=>({ts:s.ts,txt:`${s.channel==='online'?'Shopify':'Market'} sale${s.orderRef?' '+esc(s.orderRef):''}`,d:-s.qty,amt:s.qty*s.unitPrice})),
+  const ev=[...S.sales.filter(s=>s.productId===p.id).map(s=>({ts:s.ts,txt:`${s.channel==='online'?'Shopify':'Market'} sale${s.orderRef?' '+esc(s.orderRef):''}${s.note?`<div class="note">📝 ${esc(s.note)}</div>`:''}`,d:-s.qty,amt:s.qty*s.unitPrice})),
             ...S.adjustments.filter(a=>a.productId===p.id).map(a=>({ts:a.ts,txt:esc(a.reason),d:a.delta}))].sort((a,b)=>b.ts-a.ts);
   return `<div class="row card">${thumb(p)}<div class="grow"><div class="nm">${esc(fullName(p))}</div><div class="sub">${stockText(p)}</div></div></div>
   ${ev.length?`<div class="card log">${ev.map(e=>`<div class="row"><span class="sub" style="width:56px">${fmtDay(e.ts)}</span><div class="grow">${e.txt}${e.amt!=null?` <span class="sub">${money(e.amt)}</span>`:''}</div><b class="${e.d<0?'':''}">${e.d>0?'+':''}${e.d}</b></div>`).join('')}</div>`:'<p class="empty">No history yet.</p>'}`;
@@ -481,7 +485,7 @@ function vMore(){
   <button class="btn block" data-act="settings-save">Save settings</button></div>
   <h3>Install tip</h3><p class="hint">Always open the app from its <b>home-screen icon</b> – Safari tabs keep separate data. If you delete the icon, the data goes with it, so keep a backup.</p>
   <button class="btn warn block" data-act="wipe" style="margin-top:20px">Erase all data</button>
-  <p class="hint" style="text-align:center">Rare Species Stock · v1.4</p>`;
+  <p class="hint" style="text-align:center">Rare Species Stock · v1.6</p>`;
 }
 function vStocktake(){
   const ps=S.products.filter(p=>!p.pod&&p.status!=='retired').sort((a,b)=>(a.category||'').localeCompare(b.category||'')||fullName(a).localeCompare(fullName(b)));
@@ -618,7 +622,9 @@ const A={
  sell:el=>{const p=getP(el.dataset.id);if(p)sell(p,1,num(p.priceMarket))},
  'sell-custom':el=>{const p=getP(el.dataset.id);if(p)customSellModal(p)},
  cpay:el=>{$$('.mbox .seg button').forEach(b=>b.classList.toggle('on',b===el))},
- 'sell-custom-go':el=>{const p=getP(el.dataset.id);const q=Math.max(1,parseInt($('#cq').value)||1);const pr=num($('#cp').value);const pay=($('.mbox .seg button.on')||{}).dataset?.pay||S.settings.pay;closeModal();sell(p,q,pr,pay)},
+ 'sell-custom-go':el=>{const p=getP(el.dataset.id);const q=Math.max(1,parseInt($('#cq').value)||1);const pr=num($('#cp').value);const pay=($('.mbox .seg button.on')||{}).dataset?.pay||S.settings.pay;const note=$('#cnote').value.trim();closeModal();sell(p,q,pr,pay,note)},
+ 'sale-note':(el,e)=>{const s=S.sales.find(x=>x.id===el.dataset.id);if(!s)return;modal(`<h2>Note</h2><div class="sub">${esc(saleName(s))} · ${s.qty} × ${money(s.unitPrice)} · ${fmtTime(s.ts)}</div><label>Notes<textarea id="snote" placeholder="Remarks about this sale…">${esc(s.note||'')}</textarea></label><button class="btn block big" data-act="sale-note-save" data-id="${s.id}">Save note</button><button class="btn sec block" data-act="modal-close">Cancel</button>`);setTimeout(()=>{const t=$('#snote');if(t)t.focus()},50)},
+ 'sale-note-save':el=>{const s=S.sales.find(x=>x.id===el.dataset.id);if(s){s.note=$('#snote').value.trim();if(!s.note)delete s.note}closeModal();save();refreshMarket();if(V.sub==='summary'||V.sub==='history')render()},
  'sale-del':el=>{const s=S.sales.find(x=>x.id===el.dataset.id);if(s&&confirm(`Remove this sale of "${saleName(s)}"? Stock goes back up.`)){removeSale(s);save();refreshMarket()}},
  'm-end':()=>go('market',{sub:'check'}),
  'm-close-save':()=>{const m=openMarket();const asSales=$('#asSales').checked;let missing=0;
@@ -637,6 +643,8 @@ const A={
  // products
  pcat:el=>{V.cat=el.dataset.cat;render()},
  pst:el=>{V.st=el.dataset.st;render()},
+ 'cat-price':()=>{const ps=S.products.filter(p=>p.category===V.cat&&p.status!=='retired');modal(`<h2>Set price for all ${esc(V.cat)}</h2><p class="hint">${ps.length} products. Leave a box empty to keep the current prices.</p><div class="two"><label>Market price (${esc(cur())})<input type="number" id="bpm" inputmode="decimal" step="0.01"></label><label>Shopify price (${esc(cur())})<input type="number" id="bpo" inputmode="decimal" step="0.01"></label></div><button class="btn block big" data-act="cat-price-go">Apply to ${ps.length} products</button><button class="btn sec block" data-act="modal-close">Cancel</button>`)},
+ 'cat-price-go':()=>{const a=$('#bpm').value,b=$('#bpo').value;let n=0;S.products.filter(p=>p.category===V.cat&&p.status!=='retired').forEach(p=>{if(a!==''){p.priceMarket=num(a)}if(b!==''){p.priceOnline=num(b)}n++});closeModal();save(true);render();toast(`Updated ${n} products ✓`)},
  'p-new':()=>{draftPhoto=undefined;go('products',{sub:'edit',id:null,cat:V.cat})},
  'p-edit':el=>{draftPhoto=undefined;go('products',{sub:'edit',id:el.dataset.id,cat:V.cat,st:V.st})},
  'p-photo-del':()=>{draftPhoto=null;$('#pimg').innerHTML='📷'},
@@ -666,10 +674,10 @@ const A={
  'shop-import':doImport,
  photos:()=>fetchPhotos(false),
  backup:async()=>{const ok=await shareOrDownload(`rare-species-stock-backup-${today()}.json`,JSON.stringify(S),'application/json');if(ok){S.settings.lastBackup=Date.now();save(true);render();toast('Backup created – save it to Files / iCloud Drive')}},
- 'export-sales':()=>{const rows=[['Date','Time','Channel','Market','Order','Product','Variant','Category','Qty','Unit price','Total','Payment']];
+ 'export-sales':()=>{const rows=[['Date','Time','Channel','Market','Order','Product','Variant','Category','Qty','Unit price','Total','Payment','Notes']];
    const sorted=S.sales.slice().sort((a,b)=>a.ts-b.ts);
    for(const s of sorted){const p=getP(s.productId);const m=s.marketId?getM(s.marketId):null;const d=new Date(s.ts);
-     rows.push([new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),fmtTime(s.ts),s.channel==='online'?'Shopify':'Market',m?m.name:'',s.orderRef||'',p?p.name:(s.pname||''),p?p.variant:'',p?p.category:(s.pcat||''),s.qty,s.unitPrice.toFixed(2),(s.qty*s.unitPrice).toFixed(2),s.pay==='unknown'?'found at count':s.pay])}
+     rows.push([new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),fmtTime(s.ts),s.channel==='online'?'Shopify':'Market',m?m.name:'',s.orderRef||'',p?p.name:(s.pname||''),p?p.variant:'',p?p.category:(s.pcat||''),s.qty,s.unitPrice.toFixed(2),(s.qty*s.unitPrice).toFixed(2),s.pay==='unknown'?'found at count':s.pay,s.note||''])}
    shareOrDownload(`rare-species-sales-${today()}.csv`,rows.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv')},
  'settings-save':()=>{S.settings.currency=$('#scur').value.trim()||'£';const cats=$('#scats').value.split('\n').map(x=>x.trim()).filter(Boolean);S.settings.categories=[...new Set(cats.length?cats:['Other'])];save(true);render();toast('Settings saved')},
  wipe:()=>{if(!confirm('Erase ALL products, markets and sales from this phone?'))return;if(prompt('Type ERASE to confirm')!=='ERASE')return;S=DEFAULT();save(true);go('market');toast('All data erased')},
@@ -687,12 +695,17 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='restoreFile'&&t.files[0]){try{const d=JSON.parse(await t.files[0].text());if(!d||!Array.isArray(d.products))throw 0;
     if(d.kind==='rs-product-pack'){
       const noSales=S.products.filter(p=>!S.sales.some(s=>s.productId===p.id));
-      const replace=noSales.length?confirm(`Replace your current product list with this one?\n\nOK = replace (${noSales.length} products with no sales are removed; anything with sales history is kept).\nCancel = keep your current products and only add new ones.`):false;
+      const replace=d.replace!==false&&noSales.length?confirm(`Replace your current product list with this one?\n\nOK = replace (${noSales.length} products with no sales are removed; anything with sales history is kept).\nCancel = keep your current products and only add new ones.`):false;
       if(replace){const ids=new Set(noSales.map(p=>p.id));S.products=S.products.filter(p=>!ids.has(p.id));S.markets.forEach(m=>m.productIds=(m.productIds||[]).filter(x=>!ids.has(x)))}
-      S.settings.categories=[...new Set([...(d.categories||[]),...S.products.map(p=>p.category),'Other'])];
+      if(d.replace===false){const c=S.settings.categories.filter(x=>x!=='Other');for(const x of d.categories||[])if(!c.includes(x))c.push(x);S.settings.categories=[...c,'Other']}
+      else S.settings.categories=[...new Set([...(d.categories||[]),...S.products.map(p=>p.category),'Other'])];
+      let upd=0;for(const u of d.updates||[])for(const p of S.products)if((u.categories||[]).includes(p.category)){
+        if(u.priceMarket!=null&&p.priceMarket!==u.priceMarket){p.priceMarket=u.priceMarket;upd++}
+        if(u.priceOnline!=null&&(!u.onlyIfZero||!num(p.priceOnline)))p.priceOnline=u.priceOnline}
+      if(upd)toast(`Updated ${upd} prices`);
       const fresh=d.products.filter(n=>!S.products.some(p=>norm(p.name)===norm(n.name)&&norm(p.variant)===norm(n.variant)));
       for(const n of fresh){const p=newProduct(Object.assign({},n,{stock:0}));adjust(p,parseInt(n.stock)||0,'Imported from product list')}
-      save(true);go('products');toast(`Added ${fresh.length} products ✓`);t.value='';fetchPhotos(true);return}
+      save(true);go('products');toast(`${fresh.length?`Added ${fresh.length} product${fresh.length>1?'s':''}`:'No new products'}${upd?` · updated ${upd} prices`:''} ✓`);t.value='';fetchPhotos(true);return}
     if(!confirm(`Restore backup with ${d.products.length} products and ${(d.sales||[]).length} sales? This REPLACES what's on this phone now.`))return;
     S=Object.assign(DEFAULT(),d);S.settings=Object.assign(DEFAULT().settings,d.settings);save(true);go('market');toast('Backup restored ✓')}catch(err){alert('That file is not a Rare Species Stock backup.')}t.value=''}
 });
