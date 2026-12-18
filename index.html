@@ -156,6 +156,7 @@ h3.cath span:last-child{text-transform:none;letter-spacing:0;font-weight:500}
 <div id="modal"></div>
 <script>
 'use strict';
+const APP_VERSION='1.9';let updating=false;
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -224,7 +225,7 @@ const ICON={
  more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>'};
 function go(tab,extra){V=Object.assign({tab},extra||{});render();window.scrollTo(0,0)}
 let toastT,undoFn;
-function toast(msg,undo){undoFn=undo||null;const t=$('#toast');t.innerHTML=`<span>${msg}</span>${undo?'<button data-act="undo">Undo</button>':''}`;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),undo?5000:2400)}
+function toast(msg,undo,label){undoFn=undo||null;const t=$('#toast');t.innerHTML=`<span>${msg}</span>${undo?`<button data-act="undo">${label||'Undo'}</button>`:''}`;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),undo?5000:2400)}
 function modal(html){const m=$('#modal');m.innerHTML=`<div class="mbg" data-act="modal-close"></div><div class="mbox">${html}</div>`;m.classList.add('on')}
 function closeModal(){const m=$('#modal');m.classList.remove('on');m.innerHTML=''}
 function daysSince(ts){return ts?Math.floor((Date.now()-ts)/864e5):Infinity}
@@ -526,7 +527,9 @@ function vMore(){
   <button class="btn block" data-act="settings-save">Save settings</button></div>
   <h3>Install tip</h3><p class="hint">Always open the app from its <b>home-screen icon</b> – Safari tabs keep separate data. If you delete the icon, the data goes with it, so keep a backup.</p>
   <button class="btn warn block" data-act="wipe" style="margin-top:20px">Erase all data</button>
-  <p class="hint" style="text-align:center">Rare Species Stock · v1.8</p>`;
+  <h3>App version</h3><div class="card"><div class="rowb"><span>Rare Species Stock</span><b>v${APP_VERSION}</b></div>
+  <button class="btn block" data-act="check-update" style="margin-top:10px">🔄 Check for update</button>
+  <p class="hint" style="margin-bottom:0">Needs internet. Your products and sales are kept.</p></div>`;
 }
 function vStocktake(){
   const ps=S.products.filter(p=>!p.pod&&p.status!=='retired').sort((a,b)=>(a.category||'').localeCompare(b.category||'')||fullName(a).localeCompare(fullName(b)));
@@ -725,6 +728,17 @@ const A={
  'stocktake-save':()=>{let n=0;$$('.st').forEach(inp=>{const p=getP(inp.dataset.id);const c=parseInt(inp.value);if(p&&!isNaN(c)&&c!==p.stock){adjust(p,c-p.stock,'Stocktake');n++}});save(true);go('more');toast(n?`Updated ${n} product${n>1?'s':''}`:'No changes – all counts matched ✓')},
  'shop-import':doImport,
  photos:()=>fetchPhotos(false),
+ 'check-update':async()=>{
+   if(!navigator.onLine){toast('No internet – connect to Wi-Fi and try again');return}
+   if(!('serviceWorker' in navigator)||(location.protocol!=='https:'&&location.hostname!=='localhost')){location.reload();return}
+   toast('Checking for updates…');save(true);
+   try{const r=await navigator.serviceWorker.getRegistration();if(!r){location.reload();return}
+     updating=true;await r.update();
+     const nw=r.installing||r.waiting;
+     if(nw){toast('Downloading new version…');if(r.waiting)r.waiting.postMessage('skip');
+       setTimeout(()=>{if(updating)location.reload()},8000)}
+     else{updating=false;toast(`You have the latest version (v${APP_VERSION}) ✓`)}
+   }catch(e){updating=false;toast('Could not check – try again with Wi-Fi')}},
  backup:async()=>{const ok=await shareOrDownload(`rare-species-stock-backup-${today()}.json`,JSON.stringify(S),'application/json');if(ok){S.settings.lastBackup=Date.now();save(true);render();toast('Backup created – save it to Files / iCloud Drive')}},
  'm-export':el=>{const m=getM(el.dataset.id);if(!m)return;const t=mTotals(m);const R=[];
    const pay=s=>s.pay==='cash'?'Cash':s.pay==='card'?'Card (SumUp)':'Found at count';
@@ -799,7 +813,13 @@ function resizeImage(file,max=360){return new Promise((res,rej)=>{const url=URL.
   if(d){S=Object.assign(DEFAULT(),d);S.settings=Object.assign(DEFAULT().settings,d.settings)}
   render();
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+    navigator.serviceWorker.register('sw.js').then(r=>{try{r.update()}catch(e){}}).catch(()=>{});
+    let had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}
+      if(updating){save(true);setTimeout(()=>location.reload(),300)}
+      else toast('✨ A new version is ready',()=>{save(true);location.reload()},'Reload')});
+  }
 })();
 </script>
 </body>
