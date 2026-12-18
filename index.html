@@ -374,7 +374,8 @@ function vMarketSum(id){
   ${t.sales.some(s=>s.note)?`<h3>Notes</h3><div class="card log">${t.sales.filter(s=>s.note).sort((a,b)=>a.ts-b.ts).map(s=>`<div class="row tap" data-act="sale-note" data-id="${s.id}"><span class="sub" style="width:42px">${fmtTime(s.ts)}</span><div class="grow"><div class="nm">${esc(saleName(s))}</div><div class="note">📝 ${esc(s.note)}</div></div></div>`).join('')}</div>`:''}
   <h3>Brought but didn't sell (${notSold.length})</h3>
   ${notSold.length?`<div class="card log">${notSold.map(p=>`<div class="row">${thumb(p)}<div class="grow nm">${esc(fullName(p))}</div><span class="sub">${p.pod?'':p.stock+' left'}</span></div>`).join('')}</div>`:'<p class="empty">Everything you brought sold at least once. 🎉</p>'}
-  <div style="margin-top:18px"><button class="btn sec block" data-act="m-edit" data-id="${m.id}">Edit name, date or fee</button>
+  <div style="margin-top:18px"><button class="btn block big" data-act="m-export" data-id="${m.id}">📤 Export this market (CSV)</button>
+  <button class="btn sec block" data-act="m-edit" data-id="${m.id}">Edit name, date or fee</button>
   ${m.open?'':`<button class="btn sec block" data-act="m-reopen" data-id="${m.id}">Reopen this market</button>`}
   <button class="btn warn block" data-act="m-del" data-id="${m.id}">Delete market</button></div>`;
 }
@@ -514,7 +515,8 @@ function vMore(){
   <div class="sub">${S.settings.lastBackup?`Last backup: ${fmtDay(S.settings.lastBackup)} (${d} day${d===1?'':'s'} ago)`:'No backup yet.'}</div>
   <button class="btn block" data-act="backup">💾 Save backup file</button>
   <label class="btn sec block" style="text-align:center;color:var(--ink);margin:8px 0">Restore backup or add product list<input type="file" id="restoreFile" accept=".json,application/json" style="display:none"></label>
-  <button class="btn sec block" data-act="export-sales">Export all sales (CSV for Excel / Sheets)</button></div>
+  <button class="btn sec block" data-act="export-sales">Export all sales (CSV for Excel / Sheets)</button>
+  <button class="btn sec block" data-act="export-markets">Export all markets summary (CSV)</button></div>
   <h3>Settings</h3>
   <div class="card"><label>Currency symbol<input type="text" id="scur" value="${esc(cur())}" style="width:90px"></label>
   <label>Categories (one per line)<textarea id="scats" style="min-height:150px">${esc(S.settings.categories.join('\n'))}</textarea></label>
@@ -524,7 +526,7 @@ function vMore(){
   <button class="btn block" data-act="settings-save">Save settings</button></div>
   <h3>Install tip</h3><p class="hint">Always open the app from its <b>home-screen icon</b> – Safari tabs keep separate data. If you delete the icon, the data goes with it, so keep a backup.</p>
   <button class="btn warn block" data-act="wipe" style="margin-top:20px">Erase all data</button>
-  <p class="hint" style="text-align:center">Rare Species Stock · v1.7</p>`;
+  <p class="hint" style="text-align:center">Rare Species Stock · v1.8</p>`;
 }
 function vStocktake(){
   const ps=S.products.filter(p=>!p.pod&&p.status!=='retired').sort((a,b)=>(a.category||'').localeCompare(b.category||'')||fullName(a).localeCompare(fullName(b)));
@@ -724,6 +726,27 @@ const A={
  'shop-import':doImport,
  photos:()=>fetchPhotos(false),
  backup:async()=>{const ok=await shareOrDownload(`rare-species-stock-backup-${today()}.json`,JSON.stringify(S),'application/json');if(ok){S.settings.lastBackup=Date.now();save(true);render();toast('Backup created – save it to Files / iCloud Drive')}},
+ 'm-export':el=>{const m=getM(el.dataset.id);if(!m)return;const t=mTotals(m);const R=[];
+   const pay=s=>s.pay==='cash'?'Cash':s.pay==='card'?'Card (SumUp)':'Found at count';
+   R.push(['MARKET SUMMARY']);R.push(['Market',m.name]);R.push(['Date',m.date]);R.push(['Items sold',t.units]);R.push(['Total sales',t.rev.toFixed(2)]);
+   R.push(['Card (SumUp)',t.card.toFixed(2)]);R.push(['Cash',t.cash.toFixed(2)]);if(t.unk)R.push(['Found at count (not tapped)',t.unk.toFixed(2)]);
+   R.push(['Table fee',t.fee.toFixed(2)]);R.push(['Net after fee',t.net.toFixed(2)]);if(m.notes)R.push(['Market notes',m.notes]);R.push([]);
+   R.push(['ALL SALES']);R.push(['Time','Product','Variant','Category','Qty','Unit price','Total','Payment','Bundle','Notes']);
+   for(const s of t.sales.slice().sort((a,b)=>a.ts-b.ts)){const p=getP(s.productId);R.push([fmtTime(s.ts),p?p.name:(s.pname||''),p?p.variant:'',p?p.category:(s.pcat||''),s.qty,s.unitPrice.toFixed(2),(s.qty*s.unitPrice).toFixed(2),pay(s),s.bundle||'',s.note||''])}
+   R.push([]);R.push(['BY PRODUCT']);R.push(['Product','Category','Qty sold','Sales','Stock left now']);
+   const by={};for(const s of t.sales){const k=s.productId;const p=getP(k);by[k]=by[k]||{n:saleName(s),c:p?p.category:(s.pcat||''),q:0,r:0,st:p&&!p.pod?p.stock:''};by[k].q+=s.qty;by[k].r+=s.qty*s.unitPrice}
+   Object.values(by).sort((a,b)=>b.q-a.q).forEach(x=>R.push([x.n,x.c,x.q,x.r.toFixed(2),x.st]));
+   R.push([]);R.push(['BY CATEGORY']);R.push(['Category','Qty sold','Sales']);const bc={};Object.values(by).forEach(x=>{bc[x.c]=bc[x.c]||{q:0,r:0};bc[x.c].q+=x.q;bc[x.c].r+=x.r});
+   Object.entries(bc).sort((a,b)=>b[1].r-a[1].r).forEach(([c,x])=>R.push([c,x.q,x.r.toFixed(2)]));
+   const unsold=(m.productIds||[]).filter(id=>!by[id]).map(getP).filter(Boolean);R.push([]);R.push(['BROUGHT BUT DID NOT SELL']);R.push(['Product','Category','Stock left']);
+   unsold.forEach(p=>R.push([fullName(p),p.category,p.pod?'':p.stock]));
+   const fn=`market-${m.date}-${m.name.replace(/[^A-Za-z0-9 _-]/g,'').trim().replace(/\s+/g,'-')||'market'}.csv`;
+   shareOrDownload(fn,'\uFEFF'+R.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv')},
+ 'export-markets':()=>{const R=[['Date','Market','Items sold','Total sales','Card (SumUp)','Cash','Found at count','Table fee','Net after fee','Best seller','Notes']];
+   for(const m of S.markets.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''))){const t=mTotals(m);const by={};for(const s of t.sales){by[s.productId]=(by[s.productId]||0)+s.qty}
+     const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];const tp=top?(fullName(getP(top[0]))+' ('+top[1]+')'):'';
+     R.push([m.date,m.name,t.units,t.rev.toFixed(2),t.card.toFixed(2),t.cash.toFixed(2),t.unk.toFixed(2),t.fee.toFixed(2),t.net.toFixed(2),tp,m.notes||''])}
+   shareOrDownload(`markets-summary-${today()}.csv`,'\uFEFF'+R.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv')},
  'export-sales':()=>{const rows=[['Date','Time','Channel','Market','Order','Product','Variant','Category','Qty','Unit price','Total','Payment','Bundle','Notes']];
    const sorted=S.sales.slice().sort((a,b)=>a.ts-b.ts);
    for(const s of sorted){const p=getP(s.productId);const m=s.marketId?getM(s.marketId):null;const d=new Date(s.ts);
